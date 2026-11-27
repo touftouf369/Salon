@@ -9,8 +9,8 @@ test("mises à jour : comparaison de versions et lecture d'une release", () => {
   assert.equal(newer("2.1.3", "2.1.4"), false);
   assert.equal(sameElectron("45.2.1+wvcus", "45.2.1"), true);
   assert.equal(sameElectron("46.0.0", "45.2.1"), false);
-  assert.equal(validRepo("theo/salon"), true);
-  assert.equal(validRepo("https://github.com/theo/salon"), false);
+  assert.equal(validRepo("exemple/salon"), true);
+  assert.equal(validRepo("https://github.com/exemple/salon"), false);
   const assets = [{ name: "manifest.json", url: "m" }, { name: "salon-app.zip", url: "z" }];
   const r = readRelease({ tag_name: "v2.2.0", body: "Nouveautés", html_url: "https://github.com/x/y/releases/tag/v2.2.0", assets }, "2.1.4");
   assert.equal(r.state, "available"); assert.equal(r.version, "2.2.0"); assert.equal(r.zip.url, "z");
