@@ -794,7 +794,8 @@ let endsMem = null;
 function ends() { if (!endsMem) { try { endsMem = JSON.parse(fs.readFileSync(endsFile(), "utf8")) || {}; } catch { endsMem = {}; } } return endsMem; }
 async function ficheEnd(key, url) {
   const mem = ends(), c = mem[url];
-  if (c && Date.now() - c.at < 7 * 864e5) return c;
+  // CANAL+ : une fiche lue sans date avant la 2.2.10 (code seul, pas la page affichée) est relue
+  if (c && Date.now() - c.at < 7 * 864e5 && !(key === "canal" && !c.end && !(c.marks && c.marks.page))) return c;
   const r = await sessionFor(key).fetch(url, { headers: { Accept: "text/html" } });
   const html = r.ok ? await r.text() : "";
   const e = frdates.endFromHtml(html);
@@ -803,18 +804,20 @@ async function ficheEnd(key, url) {
   const img = (html.match(/"URLImageD2G":"([^"]+)"/) || html.match(/<meta property="og:image" content="([^"]+)"/) || [])[1] || null;
   const res = { at: Date.now(), end: e ? e.at : null, how: e ? e.how : null, title, genres: genresFromHtml(html), img: img ? img.replace(/\\u002F/gi, "/").replace("{resolutionXY}", "1280x720").replace("{imageQualityPercentage}", "80") : null,
     serie: key === "canal" ? /\/series\//.test(url) : /"(type|videoType)":"show"|\bsaisons?\b/i.test(html.slice(0, 60000)), status: r.status, marks: { jusqu: /jusqu/i.test(html), avail: /availab/i.test(html) } };
-  // Netflix : la date n'est pas dans le code de la fiche ; on lit la fiche affichée (« Disponible jusqu'au… »)
-  // (fiche affichée : « Dernier jour sur Netflix : 30 novembre » ; 120 fiches au plus par lecture)
-  if (!e && key === "netflix" && (ficheEnd.netflixPages = (ficheEnd.netflixPages || 0) + 1) <= 120) {
+  // Netflix et CANAL+ : la date n'est pas toujours dans le code de la fiche ; on lit la fiche affichée
+  // (« Dernier jour sur Netflix : 30 novembre », « Disponible jusqu'au 31/12/2026 », « Expire le… ») ;
+  // 120 fiches au plus par lecture et par plateforme
+  if (!e && (key === "netflix" || key === "canal") && ((ficheEnd.pages[key] = (ficheEnd.pages[key] || 0) + 1) <= 120)) {
     const p = await readTitlePage(key, url, { first: 1800, tries: 3, every: 1500 }).catch(() => null);
-    const ex = p ? frdates.parse(p.txt).find((x) => x.kind === "expiry") : null;
-    if (ex) { res.end = ex.at; res.how = "page affichée"; }
+    const ex = p ? (frdates.endFromHtml((p.ends || []).join("\n")) || frdates.parse(p.txt).find((x) => x.kind === "expiry")) : null;
+    if (ex) { res.end = ex.at; res.how = ex.how && ex.how !== "texte" ? ex.how + " (page affichée)" : "page affichée"; }
     if (p && !res.genres.length) res.genres = genresFromHtml(p.txt);
     res.marks.page = !!p; res.marks.pageJusqu = !!(p && /jusqu|dernier jour/i.test(p.txt));
   }
   mem[url] = res;
   return res;
 }
+ficheEnd.pages = {};
 const homeDebug = {};
 const dayStartMs = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 // Genres écrits en français (« Drame », « Comédie »…) → codes des rangées de Dernière chance
@@ -914,7 +917,7 @@ async function leavingFromList(key) {
 }
 async function leavingFromHome(key, progress) {
   if (key === "netflix") { const fromList = await leavingFromList(key).catch(() => []); if (fromList.length) return fromList; }
-  ficheEnd.netflixPages = 0;
+  ficheEnd.pages[key] = 0;
   const pages = CATALOG_PAGES[key] || [SERVICES[key].home];
   const cards = new Map(), depart = []; let rows = [];
   // Les pages en même temps (une fenêtre cachée chacune)
@@ -1039,7 +1042,9 @@ const READ_PAGE = `(() => {
   const txt = (document.body ? document.body.innerText : "").slice(0, 40000);
   const html = document.documentElement ? document.documentElement.innerHTML : "";
   const dates = [...html.matchAll(/"releaseDate":"([^"]{4,24})"/g)].map((m) => m[1]).slice(0, 200);
-  return { url: location.href, txt, dates };
+  // Dates de fin dans les données chargées par la page (CANAL+ : availabilityEndDate…)
+  const ends = (html.match(/"(?:availabilityEndDate|availabilityEndDateNear|availableUntil|availabilityEnd|endOfAvailability|rightsEndDate)"\\s*:\\s*"?[0-9T:.+\\-Z]{10,30}"?/g) || []).slice(0, 5);
+  return { url: location.href, txt, dates, ends };
 })()`;
 function readTitlePage(key, url, opts) {
   const o = Object.assign({ first: 2500, tries: 6, every: 2000 }, opts || {});

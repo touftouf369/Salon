@@ -31,7 +31,7 @@ function nextWeekday(wd, now) {
 
 const TRIGGERS = [
   // Départ du catalogue : « Disponible jusqu'au 31 décembre », « Dernier jour pour regarder : 4 déc. »
-  { kind: "expiry", re: /(jusqu'au|plus que \d+ jours? pour|dernier jour|derniers jours|quitte (?:netflix|le catalogue|mycanal|canal\+|disney\+|prime video) le|plus disponible (?:apres|a partir) du|retire le)/ },
+  { kind: "expiry", re: /(jusqu'au|jusqu'a |plus que \d+ jours? pour|dernier jour|derniers jours|expire le|expire au|fin de disponibilite|fin de diffusion|quitte (?:netflix|le catalogue|mycanal|canal\+|disney\+|prime video) le|plus disponible (?:apres|a partir) du|retire le)/ },
   { kind: "episode", re: /(nouvel episode|nouveaux episodes|prochain episode|episode \d+ (?:disponible|le|:)|nouvel ep\b)/ },
   { kind: "season", re: /(nouvelle saison|saison (\d+) (?:disponible|le|:|des le|a partir du|arrive))/ },
   { kind: "release", re: /(bientot disponible|bientot sur|disponible (?:le|des le|a partir du|:)|a partir du|sortie le|en ligne le|arrive le)/ },

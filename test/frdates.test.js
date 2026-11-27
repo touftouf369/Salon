@@ -55,3 +55,10 @@ test("dates France : « Dernier jour sur Netflix » (mois en lettres ou en chiff
   assert.equal(ex("Dernier jour sur Netflix : 31/12"), "jeudi 31 décembre 2026");
   assert.equal(ex("Dernier jour sur Netflix : 05/01/2027"), "mardi 5 janvier 2027");
 });
+
+test("dates France : fiches CANAL+ affichées (« Expire le », « Fin de disponibilité », « jusqu'à »)", () => {
+  const ex = (t) => { const r = parse(t, now).find((x) => x.kind === "expiry"); return r && day(r.at); };
+  assert.equal(ex("Expire le 15/12/2026"), "mardi 15 décembre 2026");
+  assert.equal(ex("Fin de disponibilité : 3 décembre"), "jeudi 3 décembre 2026");
+  assert.equal(ex("À voir jusqu’à mercredi 9 déc."), "mercredi 9 décembre 2026");
+});
