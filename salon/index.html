@@ -310,10 +310,11 @@ td.r{text-align:right}
 #leavingView{--lvg:clamp(16px,4vw,64px);--lvgap:clamp(6px,.5vw,10px)}
 #leavingView .lvhead,#leavingView .lvrow h2{padding-inline:var(--lvg)}
 #leavingView .lvhead p{font-size:clamp(.9rem,.95vw,1.05rem)}
-#leavingView .lvrow{margin-top:4px}
+#leavingView .lvrow{margin-top:-14px}
+#leavingView .lvrow:first-child{margin-top:0}
 #leavingView .lvhead{padding-bottom:14px}
 #leavingView .lvrow h2{font-size:clamp(1.2rem,1.45vw,1.7rem);margin-bottom:0}
-#leavingView .lvtrack{gap:var(--lvgap);padding:26px var(--lvg) 30px;scroll-padding-inline:var(--lvg)}
+#leavingView .lvtrack{gap:var(--lvgap);padding:clamp(16px,1.7vw,30px) var(--lvg);scroll-padding-inline:var(--lvg)}
 #leavingView .lvt{flex-basis:calc((100% - 5*var(--lvgap))/6)}
 @media (max-width:1500px){#leavingView .lvt{flex-basis:calc((100% - 4*var(--lvgap))/5)}}
 @media (max-width:1100px){#leavingView .lvt{flex-basis:calc((100% - 3*var(--lvgap))/4)}}
@@ -328,7 +329,7 @@ td.r{text-align:right}
 #leavingView .lvt .more b{font-size:clamp(.85rem,.95vw,1.1rem)}
 #leavingView .lvt .more span,#leavingView .lvt .more p{font-size:clamp(.68rem,.72vw,.85rem)}
 #leavingView .lvt .acts u{font-size:clamp(.68rem,.72vw,.85rem);padding:4px 9px}
-#leavingView .lvarr{top:26px;bottom:30px;width:var(--lvg)}
+#leavingView .lvarr{top:clamp(16px,1.7vw,30px);bottom:clamp(16px,1.7vw,30px);width:var(--lvg)}
 @media (prefers-reduced-motion:reduce){.lvt{transition:none}.lvtrack{scroll-behavior:auto}}
 /* Version web : cloche et comptes (dans l'appli, ils sont dans la barre du haut) */
 .desktop .webonly{display:none}
