@@ -1,5 +1,6 @@
 {
-  "version": "2.2.9",
+  "version": "2.2.10",
   "electron": "45.2.1+wvcus",
-  "sha256": "f6225346571c240f4f25bb9b9ff2f08e881269242125d640ed77f0b22b29c960"
+  "sha256": "824011a6cf5596526b41ba3b4a97a32b86cde67e5668c2cca7c690d743e27553",
+  "notes": "Dernière chance en pleine largeur, façon Netflix : tuiles plus grandes et textes plus lisibles."
 }
