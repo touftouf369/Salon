@@ -1396,7 +1396,6 @@ async function ghFetch(url, accept) {
   if (!r.ok) { const e = new Error(`GitHub ${r.status}`); e.status = r.status; throw e; }
   return r;
 }
-const assetGet = (a) => ghFetch(a.url, "application/octet-stream");
 function setMaj(next) { maj = { ...next, at: Date.now() }; majBanner(); sendState(); }
 function majBanner() {
   const mine = banner && banner.kind === "maj";
@@ -1411,18 +1410,18 @@ function checkMaj(manual) {
   if (!repo) { setMaj({ state: "off" }); return Promise.resolve(); }
   if (manual) setMaj({ state: "checking" });
   majJob = (async () => {
-    const rel = await (await ghFetch(`https://api.github.com/repos/${repo}/releases/latest`)).json();
-    const r = update.readRelease(rel, app.getVersion());
+    // Dossier « maj » du dépôt : manifest.json (version, Electron, empreinte) + salon-app.zip
+    const get = (name) => majToken()
+      ? ghFetch(`https://api.github.com/repos/${repo}/contents/maj/${name}?ref=main`, "application/vnd.github.raw")
+      : ghFetch(`https://raw.githubusercontent.com/${repo}/main/maj/${name}?t=${Date.now()}`, "*/*");
+    const m = await (await get("manifest.json")).json();
+    const r = update.readManifest(m, app.getVersion(), process.versions.electron, `https://github.com/${repo}`);
     if (r.state !== "available") return setMaj(r);
     const ready = path.join(majDir(), `salon-app-${r.version}.zip`);
-    const m = await (await assetGet(r.manifest)).json();
-    const bad = update.checkManifest(m, r.version, process.versions.electron);
-    if (bad === "electron") return setMaj({ ...r, state: "full", zip: null, manifest: null });
-    if (bad) throw new Error(bad);
     const sum = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
     if (!fs.existsSync(ready) || sum(fs.readFileSync(ready)) !== m.sha256) {
       setMaj({ state: "downloading", version: r.version });
-      const buf = Buffer.from(await (await assetGet(r.zip)).arrayBuffer());
+      const buf = Buffer.from(await (await get("salon-app.zip")).arrayBuffer());
       if (sum(buf) !== m.sha256) throw new Error("fichier abîmé pendant le téléchargement");
       fs.mkdirSync(majDir(), { recursive: true });
       for (const f of fs.readdirSync(majDir())) if (f !== path.basename(ready)) fs.rmSync(path.join(majDir(), f), { force: true, recursive: true });

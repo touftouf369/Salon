@@ -34,4 +34,16 @@ function checkManifest(m, version, electron) {
   return null;
 }
 
-module.exports = { newer, sameElectron, validRepo, readRelease, checkManifest };
+// Lit maj/manifest.json du dépôt : { version, electron, sha256, notes? }
+function readManifest(m, current, electron, page) {
+  if (!m || typeof m !== "object" || !m.version) return { state: "error", reason: "manifeste illisible" };
+  const version = String(m.version).replace(/^v/i, "");
+  const info = { version, notes: String(m.notes || "").slice(0, 600), page: page || null };
+  if (!newer(version, current)) return { state: "uptodate", ...info };
+  const bad = checkManifest({ ...m, version }, version, electron);
+  if (bad === "electron") return { state: "full", ...info };
+  if (bad) return { state: "error", reason: bad, ...info };
+  return { state: "available", ...info, sha256: m.sha256 };
+}
+
+module.exports = { readManifest, newer, sameElectron, validRepo, readRelease, checkManifest };

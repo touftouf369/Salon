@@ -210,10 +210,11 @@ pause) : le reste du temps, elles restent à Spotify ou à ton lecteur habituel.
 
 ## Mises à jour automatiques
 
-Salon regarde au démarrage puis toutes les 6 h la dernière version publiée sur son dépôt GitHub
-(`salonMaj.depot` dans `package.json`). Il la télécharge, vérifie son empreinte SHA-256 et affiche
-**Installer et redémarrer** : Salon se ferme, `outils\MettreAJour.ps1` remplace le dossier de l'appli
-(`resources\app`) et relance Salon en quelques secondes (journal :
+Salon regarde au démarrage puis toutes les 6 h le dossier `maj/` de son dépôt GitHub
+(`salonMaj.depot` dans `package.json`, ici `touftouf369/salon`) : `manifest.json` (version, Electron,
+empreinte SHA-256) et `salon-app.zip` (le dossier de l'appli). S'il y a plus récent, il le télécharge,
+vérifie l'empreinte et affiche **Installer et redémarrer** : Salon se ferme, `outils\MettreAJour.ps1`
+remplace le dossier de l'appli (`resources\app`) et relance Salon en quelques secondes (journal :
 `%LOCALAPPDATA%\Salon-mise-a-jour.log` ; en cas de souci, l'ancienne version est remise).
 Salon.exe et sa signature castLabs ne changent pas : **pas besoin de re-signer**. Seule une version qui
 change Electron demande une réinstallation complète (bandeau **Télécharger**, puis signature, choix 2).
@@ -221,8 +222,9 @@ change Electron demande une réinstallation complète (bandeau **Télécharger**
 Dépôt privé : dans Comptes → Mises à jour, **Jeton d'accès GitHub** (jeton « fine-grained » en lecture
 seule sur ce dépôt). Il est chiffré par Windows sur ton PC (`%APPDATA%\Salon\maj-jeton.bin`).
 
-Publier une version : `build-package.ps1`, puis `build-update.ps1 -Package dist\Salon -ElectronVersion 45.2.1+wvcus -Output dist\maj`,
-puis une release GitHub `vX.Y.Z` avec `salon-app.zip` et `manifest.json`.
+Publier une version : changer `version` dans `package.json`, `build-package.ps1`, puis
+`build-update.ps1 -Package dist\Salon -ElectronVersion 45.2.1+wvcus -Output maj`, et pousser `maj/`
+sur la branche `main`.
 
 ## Quoi regarder ce soir ?
 
