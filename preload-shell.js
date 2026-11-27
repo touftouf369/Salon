@@ -1,0 +1,28 @@
+// Pont entre la barre du haut (shell.html) et le processus principal.
+const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("salonShell", {
+  services: () => ipcRenderer.invoke("shell:services"),
+  show: (key) => ipcRenderer.send("shell:show", String(key)),
+  nav: (what) => ipcRenderer.send("shell:nav", String(what)),
+  refresh: () => ipcRenderer.send("shell:refresh"),
+  connect: (key) => ipcRenderer.send("accounts:connect", String(key)),
+  disconnect: (key) => ipcRenderer.invoke("accounts:disconnect", String(key)),
+  closeBanner: () => ipcRenderer.send("banner:close"),
+  sign: () => ipcRenderer.send("sign:start"),
+  restart: () => ipcRenderer.send("app:restart"),
+  brandIcons: () => ipcRenderer.invoke("brand:icons"),
+  setPref: (k, v) => ipcRenderer.send("prefs:set", String(k), !!v),
+  miniDock: (focus) => ipcRenderer.send("mini:dock", !!focus),
+  report: () => ipcRenderer.invoke("diag:report"),
+  notifToggle: (anchorRight) => ipcRenderer.send("notifs:toggle", Number(anchorRight)),
+  notifClose: () => ipcRenderer.send("notifs:close"),
+  notifClear: () => ipcRenderer.send("notifs:clear"),
+  notifCheck: () => ipcRenderer.send("notifs:check"),
+  notifOpen: (itemId) => ipcRenderer.send("notifs:open", String(itemId)),
+  couch: () => ipcRenderer.send("couch:toggle"),
+  majCheck: () => ipcRenderer.send("maj:check"),
+  majInstall: () => ipcRenderer.send("maj:install"),
+  majRelease: () => ipcRenderer.send("maj:release"),
+  majToken: (t) => ipcRenderer.invoke("maj:token", String(t || "")),
+  onState: (fn) => ipcRenderer.on("state", (_e, s) => fn(s)),
+});

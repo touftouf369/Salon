@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const p = require("../playback");
+
+test("saison / épisode reconnus", () => {
+  assert.deepStrictEqual(p.parseEpisode("S1:E3 « Le chant des sirènes »"), { s: 1, n: 3 });
+  assert.deepStrictEqual(p.parseEpisode("Reprendre S. 2 Ép. 2"), { s: 2, n: 2 });
+  assert.deepStrictEqual(p.parseEpisode("Saison 3 Épisode 7 : Les liens qui nous unissent"), { s: 3, n: 7 });
+  assert.deepStrictEqual(p.parseEpisode("S2 E10"), { s: 2, n: 10 });
+  assert.deepStrictEqual(p.parseEpisode("Season 1, Episode 4"), { s: 1, n: 4 });
+  assert.strictEqual(p.parseEpisode("Mission impossible : Fallout"), null);
+  assert.strictEqual(p.parseEpisode("Les Sims 4"), null);
+  assert.strictEqual(p.episodeTitle("S1:E3 « Le chant des sirènes »"), "Le chant des sirènes");
+  assert.strictEqual(p.episodeTitle("Épisode 2 : Demi-boucle"), "Demi-boucle");
+});
+
+test("lecture en cours : Netflix (Media Session)", () => {
+  const r = p.interpretPlaying("netflix", { url: "https://www.netflix.com/watch/80117542?trackId=1&tctx=x", docTitle: "Netflix",
+    meta: { title: "Mindhunter", artist: "S1:E3 Épisode 3", album: "" }, art: "https://occ-0.nflxso.net/art.jpg", near: [], pos: 600, dur: 3000 });
+  assert.strictEqual(r.title, "Mindhunter");
+  assert.strictEqual(r.season, 1); assert.strictEqual(r.episode, 3);
+  assert.strictEqual(r.url, "https://www.netflix.com/watch/80117542");
+  assert.strictEqual(r.art, "https://occ-0.nflxso.net/art.jpg");
+});
+
+test("lecture en cours : épisode dans le titre de la page, film sans épisode", () => {
+  const d = p.interpretPlaying("disney", { url: "https://www.disneyplus.com/fr-fr/play/abc", docTitle: "Regarder Andor | Disney+",
+    meta: { title: "Andor", artist: "S2:E4 Bienvenue dans la rébellion", album: "" }, near: [], pos: 10, dur: 2800 });
+  assert.deepStrictEqual([d.title, d.season, d.episode, d.episodeTitle], ["Andor", 2, 4, "Bienvenue dans la rébellion"]);
+  const f = p.interpretPlaying("prime", { url: "https://www.primevideo.com/detail/0ABC/ref=atv_dp?autoplay=1", docTitle: "Prime Video: Le Rêve américain",
+    meta: null, near: ["Le Rêve américain"], pos: 100, dur: 7500 });
+  assert.deepStrictEqual([f.title, f.season, f.episode], ["Le Rêve américain", null, null]);
+  assert.ok(!/ref_?=/.test(f.url));
+  assert.strictEqual(p.interpretPlaying("netflix", null), null);
+});
+
+test("rangée « Reprendre » d'une plateforme", () => {
+  const items = p.interpretRow("prime", { items: [
+    { href: "https://www.primevideo.com/detail/0HAQ/ref=x", label: "Fallout", img: "https://m.media-amazon.com/a.jpg", progress: 0.4, text: "Fallout S. 2 Ép. 2" },
+    { href: "https://www.primevideo.com/detail/0B", label: "The Boys - Saison 4", img: null, progress: null, text: "" },
+    { href: "https://www.primevideo.com/detail/0HAQ/ref=y", label: "Fallout", img: null, progress: null, text: "" },
+    { href: "javascript:void(0)", label: "Piège", img: null, progress: null, text: "" },
+  ] });
+  assert.strictEqual(items.length, 2);
+  assert.deepStrictEqual([items[0].title, items[0].season, items[0].episode, items[0].progress], ["Fallout", 2, 2, 0.4]);
+  assert.strictEqual(items[1].title, "The Boys");
+  assert.strictEqual(items[0].url, "https://www.primevideo.com/detail/0HAQ");
+});

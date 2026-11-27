@@ -1,0 +1,22 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { normalize, rowsFor, untilLabel } = require("../salon/leaving");
+const now = new Date(2026, 10, 26, 10).getTime();
+
+test("dernière chance : lecture JustWatch, rangées par genre, libellés", () => {
+  const movie = { node: { id: "tm1", objectType: "MOVIE", content: { title: "Paddington 2", originalReleaseYear: 2017, shortDescription: "Ours.", posterUrl: "/poster/1/s332/p.jpg",
+    backdrops: [{ backdropUrl: "/backdrop/2/s1440/p.jpg" }], genres: [{ shortName: "eur", translation: "Réalisé en Europe" }, { shortName: "cmy", translation: "Comédie" }] },
+    availableTo: [{ availableToDate: "2026-12-04", package: { shortName: "dnp" } }] } };
+  const season = { node: { id: "ts9", objectType: "SHOW_SEASON", content: { title: "Saison 2", seasonNumber: 2, genres: [{ shortName: "hrr", translation: "Horreur" }] },
+    availableTo: [{ availableToDate: "2026-11-28" }], show: { id: "ts1", content: { title: "World Beyond", originalReleaseYear: 2020, backdrops: [] } } } };
+  const a = normalize(movie, "disney"), b = normalize(season, "prime");
+  assert.equal(a.title, "Paddington 2"); assert.equal(a.kind, "film"); assert.equal(a.backdrop, "https://images.justwatch.com/backdrop/2/s1440/p.jpg");
+  assert.equal(b.title, "World Beyond"); assert.equal(b.kind, "serie"); assert.equal(b.season, 2);
+  assert.equal(normalize({ node: { id: "x", objectType: "MOVIE", content: { title: "Sans date" }, availableTo: [] } }, "prime"), null);
+  const rows = rowsFor([a, b, { ...a, id: "m", title: "À moi", mine: true, genres: [] }], now);
+  assert.deepEqual(rows.map((r) => [r.label, r.items.map((t) => t.title)]), [
+    ["Dans ta liste", ["À moi"]], ["Comédies", ["À moi", "Paddington 2"].filter((x) => x !== "À moi")], ["Horreur", ["World Beyond"]], ["Films à rattraper", ["À moi"]]]);
+  assert.deepEqual(untilLabel(new Date(2026, 10, 26).getTime(), now), { text: "Dernier jour", urgent: true });
+  assert.equal(untilLabel(new Date(2026, 10, 29).getTime(), now).text, "Plus que 3 jours");
+  assert.equal(untilLabel(new Date(2026, 11, 18).getTime(), now).text, "Jusqu’au 18 déc.");
+});

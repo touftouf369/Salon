@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src https: data:">
+<title>Nouveautés</title>
+<style>
+:root{--raise:#141417;--raise2:#1d1d21;--ink:#F2F2F3;--muted:#8B8B93;--faint:#3A3A40;--line:#26262b;--season:#3DDC84;--episode:#7DB4FF;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;color:var(--ink);font:14px/1.45 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.panel{position:absolute;inset:6px 4px 4px 4px;display:flex;flex-direction:column;background:var(--raise);border:1px solid var(--faint);border-radius:14px;box-shadow:0 18px 50px #000c;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:.98rem;margin:0;font-weight:600;flex:1}
+.lk{background:none;border:0;padding:0;color:var(--muted);cursor:pointer;font:inherit;font-size:.8rem;text-decoration:underline;text-underline-offset:3px}
+.lk:hover{color:var(--ink)}
+.lk:disabled{text-decoration:none;cursor:default}
+ul{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:112px 1fr;gap:12px;width:100%;padding:8px;border-radius:10px;cursor:pointer}
+li button:hover,li button:focus-visible{background:var(--raise2)}
+li button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.img{width:112px;aspect-ratio:16/9;border-radius:7px;background:#222 center/cover no-repeat;position:relative;display:grid;place-items:center;color:#ffffff40;font-weight:700;font-size:.8rem;text-align:center;padding:4px;overflow:hidden}
+.img .w[hidden]{display:none}
+.new{position:absolute;top:5px;left:5px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px #000a}
+.t{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;margin:1px 0 3px}
+.tag.season{color:var(--season)}
+.tag.episode{color:var(--episode)}
+.tag.date{color:#ffd98a}
+/* À venir en France : liste compacte en tête */
+.soon{padding:8px 10px 6px;border-bottom:1px solid var(--line)}
+.soon[hidden]{display:none}
+.soon h2{margin:2px 4px 6px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.soon button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;width:100%;padding:5px 4px;border-radius:8px;cursor:pointer}
+.soon button:hover,.soon button:focus-visible{background:var(--raise2)}
+.soon button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.soon .when{display:flex;flex-direction:column;align-items:center;justify-content:center;height:46px;border-radius:8px;background:var(--raise2);line-height:1.05}
+.soon .when b{font-size:1.05rem;font-weight:700}
+.soon .when span{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.soon .when.today{background:#ffd98a;color:#1a1a1a}.soon .when.today span{color:#1a1a1acc}
+.soon .s1{font-weight:600;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soon .s2{font-size:.76rem;color:#c9c9cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{font-size:.8rem;color:#c9c9cf;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.d{font-size:.72rem;color:var(--muted);margin-top:3px}
+.empty{padding:28px 22px;color:var(--muted);font-size:.86rem;text-align:center}
+.empty b{display:block;color:var(--ink);font-size:.95rem;margin-bottom:6px;font-weight:600}
+footer{padding:8px 14px;border-top:1px solid var(--line);font-size:.74rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="panel" role="dialog" aria-label="Nouveautés">
+  <header>
+    <h1>Nouveautés</h1>
+    <button class="lk" id="check" type="button">Vérifier maintenant</button>
+    <button class="lk" id="clear" type="button">Tout effacer</button>
+  </header>
+  <section class="soon" id="soon" hidden aria-label="À venir en France"><h2>À venir en France</h2><div id="soonList"></div></section>
+  <ul id="list"></ul>
+  <footer id="foot">Nouvelles saisons et nouveaux épisodes des séries que tu as regardées, et les dates de sortie en France lues sur tes plateformes. Vérifié au démarrage puis régulièrement.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;};
+function ago(ms){
+  const d=Math.round((Date.now()-ms)/86400000);
+  if(d<=0) return "aujourd’hui"; if(d===1) return "hier"; if(d<7) return `il y a ${d} jours`;
+  return "le "+new Date(ms).toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+}
+let wasUnread=new Set();
+function render(notes){
+  const list=$("list"); list.replaceChildren();
+  $("clear").disabled=!notes.length;
+  if(!notes.length){
+    const e=el("li","empty"); e.append(el("b",null,"Rien de neuf pour l’instant"),document.createTextNode("Salon te prévient ici quand une série que tu as regardée a une nouvelle saison ou un nouvel épisode."));
+    list.append(e); return;
+  }
+  for(const n of notes){
+    const li=el("li"); const b=el("button"); b.type="button";
+    const img=el("div","img");
+    const word=el("span","w",n.title); word.hidden=!!n.img; img.append(word);
+    if(n.img){ img.style.backgroundImage=`url("${n.img.replace(/["\\]/g,"")}")`; const probe=new Image(); probe.onerror=()=>{ img.style.backgroundImage=""; word.hidden=false; }; probe.src=n.img; }
+    if(wasUnread.has(n.id)) img.append(el("span","new"));
+    const txt=el("div");
+    txt.append(el("div","t",n.title), el("span","tag "+n.kind,n.kind==="season"?"Nouvelle saison":n.kind==="date"?"Date en France":"Nouvel épisode"), el("div","m",n.message), el("div","d",ago(n.at)));
+    b.append(img,txt);
+    b.setAttribute("aria-label",`${n.title} : ${n.message}`);
+    b.addEventListener("click",()=>salonShell.notifOpen(n.itemId));
+    li.append(b); list.append(li);
+  }
+}
+function renderSoon(list){
+  const box=$("soonList"); box.replaceChildren();
+  $("soon").hidden=!list.length;
+  const today=new Date(); today.setHours(0,0,0,0);
+  for(const u of list.slice(0,6)){
+    const d=new Date(u.at), days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-today)/86400000);
+    const b=el("button"); b.type="button";
+    const w=el("div","when"+(days<=0?" today":""));
+    w.append(el("b",null,days<=0?"Auj.":days===1?"Dem.":String(d.getDate())), el("span",null,days<=1?d.toLocaleDateString("fr-FR",{weekday:"short"}):d.toLocaleDateString("fr-FR",{month:"short"})));
+    const t=el("div"); t.style.minWidth="0";
+    t.append(el("div","s1",u.title), el("div","s2",`${u.what} · ${u.platform}${u.probable?" · probable":""}`));
+    b.append(w,t);
+    b.setAttribute("aria-label",`${u.title} : ${u.what}, le ${d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})} sur ${u.platform}${u.probable?" (probable)":""}`);
+    b.addEventListener("click",()=>salonShell.notifOpen(u.itemId));
+    box.append(b);
+  }
+}
+let first=true;
+salonShell.onState(s=>{
+  if(!s||!Array.isArray(s.notes)) return;
+  // Points blancs sur ce qui était non lu à l'ouverture du menu
+  if(first){ wasUnread=new Set(s.unreadIds||[]); first=false; }
+  render(s.notes); renderSoon(Array.isArray(s.upcoming)?s.upcoming:[]);
+  $("check").disabled=false; $("check").textContent="Vérifier maintenant";
+});
+$("check").addEventListener("click",()=>{ $("check").disabled=true; $("check").textContent="Vérification…"; salonShell.notifCheck(); setTimeout(()=>{ $("check").disabled=false; $("check").textContent="Vérifier maintenant"; },20000); });
+$("clear").addEventListener("click",()=>salonShell.notifClear());
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") salonShell.notifClose(); });
+</script>
+</body>
+</html>

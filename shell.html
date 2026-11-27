@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Salon</title>
+<style>
+:root{
+  --bg:#000; --raise:#0E0E10; --raise2:#17171A; --raise3:#222226; --ink:#F2F2F3; --muted:#8B8B93; --faint:#3A3A40; --line:#1F1F23;
+  --ok:#3DDC84; --warn:#F5B942;
+  --bar:56px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{height:var(--bar);display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #ffffff0f;background:linear-gradient(180deg,#15151b,#0b0b0f);-webkit-app-region:drag;user-select:none}
+.bar button{-webkit-app-region:no-drag}
+/* Logo : simple marque, pas un menu */
+.logo{width:28px;height:28px;flex:none;margin-right:4px;padding-right:14px;box-sizing:content-box;border-right:1px solid #ffffff14;pointer-events:none;user-select:none}
+nav.tabs{display:flex;gap:8px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:6px 4px 9px}
+nav.tabs::-webkit-scrollbar{display:none}
+/* Menus : encadrés à coins arrondis */
+/* Tuiles des plateformes (style lanceur de télé) */
+.tab{position:relative;flex:none;height:38px;min-width:108px;padding:0 16px;border:0;border-radius:10px;display:inline-grid;place-items:center;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s;-webkit-app-region:no-drag}
+.tab:hover{opacity:1;transform:translateY(-1px)}
+.tab[aria-selected="true"]{opacity:1;box-shadow:0 0 0 2px #fff,0 8px 22px #000a}
+.tab:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 5px #ffffff55}
+/* Compte connecté : petit trait lumineux sous la tuile (hors de la tuile) */
+.tab .st{position:absolute;left:50%;bottom:-6px;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:transparent;transition:background .2s,width .2s,margin .2s}
+.tab .st.connected{background:#ffffffd9;box-shadow:0 0 8px #ffffff80}
+.tab[aria-selected="true"] .st.connected{width:26px;margin-left:-13px;background:var(--brand,#fff);box-shadow:0 0 10px var(--brand,#fff)}
+/* Onglet consulté : le trait prend la couleur de la charte de la plateforme */
+.tab[data-k="netflix"]{--brand:#E50914}
+.tab[data-k="prime"]{--brand:#00A8E1}
+.tab[data-k="disney"]{--brand:#1F80FF}
+.tab[data-k="canal"]{--brand:#FFFFFF}
+.mark{line-height:1;display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:600;font-size:.88rem}
+.mark img{width:20px;height:20px;border-radius:5px;object-fit:contain;flex:none}
+/* Couleurs des chartes de chaque plateforme ; icône fournie par le site lui-même */
+.tab[data-k="salon"],.tab[data-k="leaving"]{background:#ffffff16}
+.tab[data-k="netflix"]{background:#FFFFFF}
+.tab[data-k="netflix"] .mark{color:#E50914;font-weight:800}
+.tab[data-k="prime"]{background:linear-gradient(160deg,#2F6BFF,#0638D6)}
+.tab[data-k="prime"] .mark{text-transform:lowercase;font-weight:600}
+.tab[data-k="prime"] .mark img:not(.wm){display:none}
+.tab[data-k="canal"] .mark{font-weight:900;letter-spacing:-.02em}
+.tab[data-k="canal"] .mark img:not(.wm){display:none}
+.tab[data-k="canal"] .mark img.wm{height:24px}
+.tab .mark img.wm{width:auto;height:20px;max-width:96px;border-radius:0;box-shadow:none}
+.tab[data-k="disney"]{background:#EAF2FF}
+.tab[data-k="disney"] .mark{color:#0B1F5C}
+.tab[data-k="canal"]{background:#000;box-shadow:inset 0 0 0 1px #3a3a3a}
+.tab[aria-selected="true"]{box-shadow:0 0 0 2px #fff,0 8px 22px #000a!important}
+@media (prefers-reduced-motion:reduce){.tab{transition:none}.tab:hover{transform:none}}
+.spacer{flex:1}
+.navbtns{display:flex;gap:2px}
+.ib{width:34px;height:34px;border-radius:8px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.ib:hover:not(:disabled){background:#ffffff14}
+.ib:disabled{color:var(--faint);cursor:default}
+.acc{border:1px solid var(--faint);background:none;border-radius:10px;padding:6px 14px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.acc:hover{border-color:#5A5A62;background:#ffffff08}
+/* Son coupé pendant une pub */
+.adpill{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:4px 10px;border-radius:999px;background:#2a2410;color:#ffd98a;font-size:.78rem;white-space:nowrap}
+.adpill[hidden]{display:none}
+/* Interrupteur */
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:620px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.toggle input{appearance:none;flex:none;width:44px;height:26px;border-radius:999px;background:var(--faint);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.toggle input:checked{background:var(--ink)}
+.toggle input:checked::after{background:#000;transform:translateX(18px)}
+/* Cloche des nouveautés */
+.bell{position:relative;width:38px;height:34px;border:1px solid var(--faint);background:none;border-radius:10px;color:var(--ink);cursor:pointer;display:grid;place-items:center;-webkit-app-region:no-drag}
+.bell[aria-pressed="true"]{border-color:#fff;background:#ffffff1a}
+.bell:hover,.bell[aria-expanded="true"]{border-color:#5A5A62;background:#ffffff0d}
+.bell .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E50914;color:#fff;font-size:.7rem;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--raise)}
+.bell .badge[hidden]{display:none}
+.acc[aria-selected="true"]{background:var(--ink);color:#000;border-color:var(--ink)}
+
+/* Bandeau d'alerte sous la barre */
+.banner{position:fixed;top:var(--bar);left:0;right:0;height:48px;display:flex;align-items:center;gap:14px;padding:0 16px;background:#2a1a08;border-bottom:1px solid #5a3a10;color:#ffd9a0;font-size:.9rem}
+.banner[hidden]{display:none}
+.banner b{color:#fff}
+.banner[data-kind="ok"]{background:#0f2a18;border-bottom-color:#1f5a32;color:#bdeccb}
+.banner[data-kind="info"]{background:#14202e;border-bottom-color:#2a4058;color:#c7dbf2}
+.banner .spacer{flex:1}
+.banner .btn{padding:6px 12px}
+.banner .close{background:none;border:0;color:#ffd9a0;cursor:pointer;font-size:1rem;padding:4px 8px}
+.sigrow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+/* Panneau Comptes (visible quand aucune vue n'est affichée) */
+#accounts{position:fixed;top:var(--bar);z-index:1;left:0;right:0;bottom:0;overflow-y:auto;padding:36px max(20px,calc(50% - 360px)) 60px}
+#accounts[hidden]{display:none}
+h1{font-size:1.6rem;margin:0 0 6px;letter-spacing:-.02em}
+.lead{color:var(--muted);margin:0 0 28px;max-width:62ch}
+h2{font-size:1rem;margin:34px 0 10px}
+.svc{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.svc .left{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0}
+.svc .nm{display:flex;align-items:center;gap:10px;font-weight:600}
+.svc .nm i{width:9px;height:9px;border-radius:50%}
+.pill{font-size:.8rem;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.connected{background:#3ddc8426;color:var(--ok)}
+.pill.disconnected{background:var(--raise2);color:var(--muted)}
+.pill.unknown{background:#f5b94221;color:var(--warn)}
+.pill.checking{background:var(--raise2);color:var(--muted)}
+.pill.checking::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;vertical-align:-1px;border-radius:50%;border:1.5px solid var(--faint);border-top-color:var(--ink);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pill.checking::before{animation:none}}
+.acts{display:flex;gap:6px}
+.btn{border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;background:#ffffff1f;color:var(--ink)}
+.btn:hover{background:#ffffff2e}
+.btn.primary{background:var(--ink);color:#000}
+.btn.ghost{background:none;color:var(--muted);font-weight:500}
+.btn.ghost:hover{color:var(--ink)}
+.note{color:var(--muted);font-size:.85rem;margin:8px 0 0;max-width:66ch}
+.drm{display:flex;align-items:center;gap:10px}
+.drm b{font-weight:600}
+/* Guide de la signature */
+#guide{position:fixed;top:var(--bar);left:0;right:0;bottom:0;z-index:2;overflow-y:auto;background:var(--bg);padding:30px max(20px,calc(50% - 380px)) 70px}
+#guide[hidden]{display:none}
+#guide h1{font-size:1.55rem;margin:14px 0 8px}
+#guide h2{font-size:1.02rem;margin:30px 0 8px}
+/* Chevron général du guide */
+#guide details.master > summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:10px;padding:6px 6px 6px 2px;margin:8px 0 0}
+#guide details.master > summary::-webkit-details-marker{display:none}
+#guide details.master > summary:hover{background:#ffffff08}
+#guide details.master > summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#guide details.master > summary h1{margin:0}
+#guide details.master > summary .chev{flex:none;color:var(--muted);transition:transform .15s}
+#guide details.master[open] > summary .chev{transform:rotate(90deg);color:var(--ink)}
+#guide .masterbody{padding-left:30px}
+/* Sections repliables */
+#guide .gtools{display:flex;justify-content:flex-end;margin:22px 0 0;max-width:none}
+#guide details.sec{border-top:1px solid var(--line)}
+#guide details.sec:last-of-type{border-bottom:1px solid var(--line)}
+#guide details.sec summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 4px;cursor:pointer;font-weight:600;font-size:1.02rem;color:var(--ink);border-radius:8px}
+#guide details.sec summary::-webkit-details-marker{display:none}
+#guide details.sec summary:hover{background:#ffffff08}
+#guide details.sec summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#guide details.sec summary .chev{flex:none;color:var(--muted);transition:transform .15s}
+#guide details[open] > summary .chev{transform:rotate(90deg);color:var(--ink)}
+#guide .secbody{padding:0 4px 16px 30px}
+#guide .secbody > :first-child{margin-top:0}
+@media (prefers-reduced-motion:reduce){#guide summary .chev{transition:none}}
+#guide p,#guide li{color:#cfcfd4;max-width:68ch;line-height:1.6}
+#guide ol,#guide ul{padding-left:22px;margin:6px 0}
+#guide li{margin:5px 0}
+#guide code{background:var(--raise2);border-radius:5px;padding:1px 6px;font-size:.88em;color:var(--ink)}
+#guide .status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0 6px}
+#guide .back{display:inline-flex;align-items:center;gap:6px}
+#guide dl{margin:6px 0}
+#guide dt{color:var(--ink);font-weight:600;margin-top:12px}
+#guide dd{margin:2px 0 0;color:#cfcfd4;max-width:68ch;line-height:1.6}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:.85rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="logo" src="icone.ico" alt="" aria-hidden="true">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Onglets"></nav>
+  <span class="adpill" id="adPill" hidden aria-live="polite"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg><span id="adText"></span></span>
+  <span class="spacer"></span>
+  <div class="navbtns" id="navbtns">
+    <button class="ib" id="back" title="Précédent" aria-label="Précédent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="fwd" title="Suivant" aria-label="Suivant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ib" id="reload" title="Recharger" aria-label="Recharger"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+  </div>
+  <button class="bell" id="couchBtn" type="button" aria-pressed="false" title="Mode canapé : plein écran, pour la télé (F11 ou Start sur la manette)" aria-label="Mode canapé">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M5 18v2M19 18v2"/></svg>
+  </button>
+  <button class="bell" id="bellBtn" type="button" aria-label="Nouveautés" aria-haspopup="dialog" aria-expanded="false" title="Nouveautés : nouvelles saisons et nouveaux épisodes">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>
+    <span class="badge" id="bellBadge" hidden></span>
+  </button>
+  <button class="acc" id="accBtn" role="tab" aria-selected="false">Comptes</button>
+</header>
+
+<div class="banner" id="banner" role="alert" hidden>
+  <span><b id="bannerTitle"></b> <span id="bannerText"></span></span>
+  <span class="spacer"></span>
+  <button class="btn" id="bannerGuide" type="button">En savoir plus</button>
+  <button class="btn primary" id="bannerSign" type="button">Signer maintenant</button>
+  <button class="btn primary" id="bannerRestart" type="button">Redémarrer Salon</button>
+  <button class="btn primary" id="bannerInstall" type="button">Installer et redémarrer</button>
+  <button class="btn primary" id="bannerRelease" type="button">Télécharger</button>
+  <button class="close" id="bannerClose" type="button" aria-label="Fermer">✕</button>
+</div>
+
+<main id="accounts" hidden>
+  <h1>Comptes</h1>
+  <p class="lead">Connecte-toi une fois à chaque plateforme, directement dans son onglet. Salon garde la connexion comme ton navigateur : tu n’as pas à la refaire. Tes identifiants restent chez la plateforme, Salon ne les voit pas.</p>
+
+  <h2>Plateformes</h2>
+  <div id="svcList"></div>
+  <p class="note">« À vérifier » : CANAL+ ne permet pas de savoir de l’extérieur si tu es connecté. Ouvre son onglet pour voir.</p>
+
+  <h2>Lecture protégée</h2>
+  <div class="drm"><span class="pill" id="drmPill"></span><span id="drmText" class="note" style="margin:0"></span></div>
+  <div class="sigrow" id="sigRow" hidden>
+    <span class="pill" id="sigPill"></span><span class="note" id="sigText" style="margin:0"></span>
+    <button class="btn" id="sigBtn" type="button">Signer maintenant</button>
+  </div>
+  <p class="note" id="sigGuideRow" hidden><button class="linkbtn" id="sigGuide" type="button">Qu’est-ce que castLabs EVS et pourquoi signer ?</button></p>
+  <h2>Démarrage</h2>
+  <label class="toggle" for="autoStart"><span>Lancer Salon à l’ouverture de Windows<br><span class="note" style="margin:0">Réduit dans la barre des tâches : Salon prépare Dernière chance, le calendrier et les nouveautés pendant que tu fais autre chose. Tout est prêt quand tu l’ouvres.</span></span><input type="checkbox" id="autoStart"></label>
+
+  <h2>Lecture</h2>
+  <label class="toggle" for="skipIntro"><span>Passer l’intro et le résumé automatiquement<br><span class="note" style="margin:0">Salon clique pour toi sur « Passer l’intro » ou « Passer le récap » quand la plateforme les affiche. Jamais sur une pub.</span></span><input type="checkbox" id="skipIntro"></label>
+  <label class="toggle" for="skipCredits"><span>Passer le générique de fin vers l’épisode suivant<br><span class="note" style="margin:0">Quand la plateforme propose l’épisode suivant pendant le générique, il se lance tout de suite.</span></span><input type="checkbox" id="skipCredits"></label>
+  <label class="toggle" for="preferVO"><span>Privilégier la VO, sous-titres en français<br><span class="note" style="margin:0">Netflix : appliqué automatiquement à chaque épisode (pas de sous-titres pour un film ou une série français). Disney+ et Prime Video retiennent la langue choisie une fois dans leur lecteur.</span></span><input type="checkbox" id="preferVO"></label>
+
+  <h2>Publicités</h2>
+  <label class="toggle" for="muteAds"><span>Couper le son pendant les pubs<br><span class="note" style="margin:0">Disney+ et Prime Video (offres avec pub). La pub défile normalement, seul le son est coupé, puis il revient.</span></span><input type="checkbox" id="muteAds"></label>
+  <label class="toggle" for="miniAds"><span>Mini-lecteur quand tu passes à autre chose pendant une pub<br><span class="note" style="margin:0">Autre onglet, autre appli ou Salon réduit : la pub continue dans une petite fenêtre au premier plan, en bas à droite. Une notification te prévient quand le programme reprend.</span></span><input type="checkbox" id="miniAds"></label>
+
+  <h2>Mises à jour</h2>
+  <p class="note" id="majText" style="margin:0" aria-live="polite"></p>
+  <div class="sigrow"><button class="btn" id="majCheck" type="button">Vérifier maintenant</button><button class="btn primary" id="majInstall" type="button" hidden>Installer et redémarrer</button><button class="linkbtn" id="majTokBtn" type="button" hidden>Jeton d’accès GitHub</button></div>
+  <form class="sigrow" id="majTokForm" hidden>
+    <label for="majTok" class="note" style="margin:0;flex-basis:100%">Dépôt privé : colle un jeton GitHub en lecture seule (« Fine-grained token », accès « Contents : Read-only » à ce dépôt). Il est chiffré par Windows sur ce PC et sert seulement à télécharger les mises à jour.</label>
+    <input id="majTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="flex:1;min-width:220px;background:var(--raise2,#17171a);border:1px solid var(--faint);border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit">
+    <button class="btn" type="submit">Enregistrer</button><button class="btn" type="button" id="majTokDel">Effacer</button>
+  </form>
+
+  <h2>Un problème ?</h2>
+  <p class="note" style="margin:0 0 10px">Si « Où regarder », « Continuer la lecture » ou l’état d’un compte se trompe, crée un rapport et envoie-le-moi. Il contient ce que Salon a lu sur les pages des plateformes (titres, liens sans paramètres) et les dernières erreurs. Jamais de cookies, d’identifiants ni de mots de passe.</p>
+  <div class="sigrow" style="margin-top:0"><button class="btn" id="reportBtn" type="button">Créer un rapport</button><span class="note" id="reportMsg" style="margin:0" aria-live="polite"></span></div>
+</main>
+
+<section id="guide" hidden aria-labelledby="guideTitle">
+  <button class="btn ghost back" id="guideBack" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg>Comptes</button>
+  <details class="master" id="guideMaster" open>
+    <summary><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><h1 id="guideTitle">Signer Salon pour les vidéos protégées</h1></summary>
+    <div class="masterbody">
+    <p>Netflix et Disney+ refusent de lire dans Salon tant que Salon n’est pas signé : Netflix affiche l’erreur <code>E100</code>, Disney+ l’erreur <code>83</code>. La signature se fait une fois, gratuitement, avec un compte castLabs EVS. Compte 5 à 10 minutes.</p>
+    <div class="status"><span class="pill" id="gPill"></span><span id="gText"></span><span class="spacer" style="flex:1"></span><button class="btn primary" id="gSign" type="button">Signer maintenant</button></div>
+
+    <p class="gtools"><button class="linkbtn" id="gToggleAll" type="button">Tout afficher</button></p>
+    <details class="sec">
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Pourquoi une signature ?</span></summary>
+      <div class="secbody">
+      <p>Les plateformes chiffrent leurs vidéos avec Widevine, le système de protection de Google. Seuls les logiciels qui l’intègrent peuvent les lire : Chrome, Edge, Firefox… et Salon, qui est construit sur la version d’Electron publiée par castLabs.</p>
+      <p>Sur Windows, Google exige en plus que le logiciel soit signé : la signature prouve qu’il n’a pas été modifié pour enregistrer les vidéos une fois déchiffrées. Chrome est signé par Google. Salon est livré avec une signature de développement, faite pour les tests, que Netflix et Disney+ refusent.</p>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Qu’est-ce que castLabs EVS ?</span></summary>
+      <div class="secbody">
+      <p>castLabs est une entreprise allemande spécialisée dans la protection des vidéos ; c’est elle qui publie la version d’Electron utilisée par Salon. EVS est son service en ligne gratuit qui remplace la signature de développement par une signature acceptée par les plateformes. Il demande un compte à ton nom, c’est pourquoi Salon ne peut pas le faire à ta place.</p>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Les étapes</span></summary>
+      <div class="secbody">
+      <ol>
+        <li>Clique sur <b>Signer maintenant</b>. Une fenêtre noire s’ouvre : c’est l’assistant. Salon se ferme pendant la signature. Si Salon est installé, c’est toujours la copie installée (celle du raccourci) qui est signée, même si tu lances l’assistant depuis le dossier Téléchargements.</li>
+        <li><b>Python</b> : l’outil de castLabs en a besoin. S’il n’est pas installé, l’assistant propose de l’installer ; réponds <code>O</code>.</li>
+        <li><b>Compte EVS</b> : si un mot de passe est demandé alors que tu n’as pas encore de compte, appuie sur Entrée. Dans le menu, choisis <code>1</code> (créer un compte). L’outil pose ses questions en anglais :
+          <ul>
+            <li><b>E-mail Address</b> : ton e-mail ; <b>First Name</b> / <b>Last Name</b> : prénom et nom ; <b>Organization</b> : un point <code>.</code></li>
+            <li><b>Account Name</b> : <b>un seul mot, sans espace</b> (lettres, chiffres, <code>-</code> <code>_</code> <code>.</code>), par exemple <code>SalonMaison</code>. « Salon de la maison » est refusé.</li>
+            <li><b>Password</b> : 8 caractères ou plus, avec majuscule, minuscule, chiffre et symbole. Rien ne s’affiche quand tu tapes, c’est normal.</li>
+            <li>Puis le <b>code</b> reçu par e-mail.</li>
+          </ul>
+        </li>
+        <li><b>Signature</b> : l’assistant signe Salon, puis vérifie la signature. Il affiche « Salon est signé pour Netflix et Disney+ ». En cas d’échec, un menu te propose de réessayer : te reconnecter, saisir ou renvoyer le code, mot de passe oublié.</li>
+        <li>Salon se relance. Ici, « Signature » passe à « Faite ». Relance ton épisode.</li>
+      </ol>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Ce que castLabs reçoit</span></summary>
+      <div class="secbody">
+      <ul>
+        <li>Pour le compte : ton e-mail, un mot de passe et les infos que l’outil te demande.</li>
+        <li>Pour la signature : le programme Salon (Salon.exe).</li>
+        <li>Rien d’autre : ni tes comptes Netflix, Disney+ ou Prime Video, ni ce que tu regardes. Le service est gratuit, sans carte bancaire.</li>
+      </ul>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Quand la refaire ?</span></summary>
+      <div class="secbody">
+      <ul>
+        <li>Après chaque mise à jour de Salon : l’installation remet la signature de développement. « Signature » repasse alors à « À faire ».</li>
+        <li>De temps en temps : la signature a une durée de validité. Relancer l’assistant la renouvelle ; il ne redemande pas de créer de compte (réponds <code>O</code> à « As-tu déjà un compte EVS ? »).</li>
+      </ul>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>En cas de problème</span></summary>
+      <div class="secbody">
+      <dl>
+        <dt>« Value at 'username' failed to satisfy constraint »</dt>
+        <dd>Le nom de compte (Account Name) contient une espace. Relance l’assistant, choisis <code>1</code> et tape un nom en un seul mot, par exemple <code>SalonMaison</code>.</dd>
+        <dt>« Incorrect username or password »</dt>
+        <dd>Le compte n’existe pas encore ou le mot de passe est faux : dans le menu, choisis <code>1</code> pour créer le compte, <code>2</code> pour te reconnecter ou <code>5</code> si tu as oublié le mot de passe.</dd>
+        <dt>Je n’ai pas reçu le code par e-mail</dt>
+        <dd>Regarde dans les courriers indésirables, puis choisis <code>4</code> dans le menu pour le renvoyer et <code>3</code> pour le saisir.</dd>
+        <dt>J’ai oublié mon mot de passe EVS</dt>
+        <dd>Choisis <code>5</code> dans le menu de l’assistant.</dd>
+        <dt>« Python est introuvable »</dt>
+        <dd>Installe Python depuis python.org en cochant « Add python.exe to PATH », puis relance l’assistant. Le raccourci « python » du Microsoft Store ne suffit pas.</dd>
+        <dt>Windows affiche « Windows a protégé votre ordinateur »</dt>
+        <dd>Clique sur « Informations complémentaires », puis « Exécuter quand même ».</dd>
+        <dt>L’erreur reste après la signature</dt>
+        <dd>Ferme Salon complètement et relance-le. Si elle persiste, note le code d’erreur de la plateforme.</dd>
+      </dl>
+      </div>
+    </details>
+
+    <p class="note">L’assistant se trouve aussi dans le dossier de Salon : « Signer Salon pour Netflix ».</p>
+    </div>
+  </details>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;};
+const STATE_LABEL={connected:"Connecté",disconnected:"Non connecté",unknown:"À vérifier",checking:"Vérification…"};
+let services={}, state=null, guideOpen=false;
+function renderGuide(){
+  const sg=(state&&state.signature)||{state:"unknown"};
+  const done=sg.state==="signed";
+  $("gPill").className="pill "+(done?"connected":"unknown"); $("gPill").textContent=done?"Faite":sg.state==="dev"?"À faire":"Inconnue";
+  $("gText").textContent=done?"Salon est signé. À refaire après chaque mise à jour.":sg.state==="dev"?"Salon a encore la signature de développement.":"Statut indisponible dans cette version de Salon.";
+  $("gSign").hidden=!sg.canSign;
+}
+function openGuide(){
+  guideOpen=true; $("guide").scrollTop=0; $("guideMaster").open=true;
+  if(state&&state.active==="accounts"){ render(); $("guideBack").focus(); }
+  else salonShell.show("accounts"); // le guide s'affiche quand Comptes est ouvert
+}
+
+// Icône officielle fournie par le site de la plateforme + son nom
+function markOf(k,name){
+  const m=el("span","mark");
+  if(k==="leaving"){ m.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>'; m.append(document.createTextNode("Dernière chance")); return m; }
+  if(k==="salon"){ m.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'; m.append(document.createTextNode("Ma liste")); return m; }
+  const logo=state&&state.icons&&state.icons[k+":logo"];
+  if(logo&&/^data:image\/(svg\+xml|png|webp);base64,/.test(logo)){ const i=document.createElement("img"); i.className="wm"; i.src=logo; i.alt=name; m.append(i); return m; }
+  const src=state&&state.icons&&state.icons[k];
+  if(src&&/^data:image\//.test(src)){ const i=document.createElement("img"); i.src=src; i.alt=""; m.append(i); }
+  m.append(document.createTextNode(name));
+  return m;
+}
+function renderTabs(){
+  const box=$("tabs"); box.replaceChildren();
+  const all=[["salon",{name:"Ma liste",color:"#F2F2F3"}],["leaving",{name:"Dernière chance",color:"#F2F2F3"}],...Object.entries(services)];
+  const hidden=(state&&state.hidden)||[];
+  for(const [k,s] of all){
+    if(hidden.includes(k)&&state.active!==k) continue; // décoché dans « Mes abonnements »
+    const b=el("button","tab"); b.type="button"; b.setAttribute("role","tab"); b.dataset.k=k;
+    b.setAttribute("aria-selected",String(state&&state.active===k));
+    const st0=(state&&state.accounts[k])||"disconnected";
+    b.setAttribute("aria-label",k==="salon"?"Ma liste":k==="leaving"?"Dernière chance : ce qui quitte bientôt tes plateformes":`${s.name}${k!=="salon"?" ("+STATE_LABEL[st0].toLowerCase()+")":""}`);
+    b.title=b.getAttribute("aria-label");
+    b.append(markOf(k,s.name));
+    if(k!=="salon"&&k!=="leaving"){ const st=el("span","st "+st0); b.append(st); }
+    b.addEventListener("click",()=>salonShell.show(k));
+    box.append(b);
+  }
+}
+function renderAccounts(){
+  const list=$("svcList"); list.replaceChildren();
+  for(const [k,s] of Object.entries(services)){
+    const st=(state&&state.accounts[k])||"disconnected";
+    const row=el("div","svc");
+    const nm=el("div","nm"); const i=el("i"); i.style.background=s.color; nm.append(i,document.createTextNode(s.name));
+    const pill=el("span","pill "+st,STATE_LABEL[st]);
+    const acts=el("div","acts");
+    const open=el("button","btn "+(st==="connected"?"":"primary"),st==="connected"?"Ouvrir":"Se connecter"); open.type="button";
+    open.addEventListener("click",()=>st==="connected"?salonShell.show(k):salonShell.connect(k));
+    acts.append(open);
+    if(st!=="disconnected"){
+      const out=el("button","btn ghost","Se déconnecter"); out.type="button";
+      out.addEventListener("click",async()=>{ out.disabled=true; await salonShell.disconnect(k); });
+      acts.append(out);
+    }
+    const left=el("div","left"); left.append(nm,pill);
+    row.append(left,acts); list.append(row);
+  }
+  const d=(state&&state.drm)||{status:"missing"};
+  const D={ready:["connected","Prête","Les films protégés (Netflix, Disney+, Prime Video, CANAL+) peuvent se lire dans Salon."],
+           loading:["unknown","En cours","Téléchargement du module de lecture protégée (Widevine), une seule fois."],
+           error:["disconnected","Erreur","Le module de lecture protégée n’a pas pu se charger : "+(d.detail||"")],
+           missing:["disconnected","Absente","Cette version d’Electron ne lit pas les vidéos protégées. Lance npm run setup pour installer la version castLabs."]}[d.status]||["unknown","?",""];
+  $("drmPill").className="pill "+D[0]; $("drmPill").textContent=D[1]; $("drmText").textContent=D[2];
+  const sg=(state&&state.signature)||{state:"unknown"};
+  $("sigRow").hidden=sg.state==="unknown";
+  $("sigGuideRow").hidden=false;
+  if(sg.state==="signed"){ $("sigPill").className="pill connected"; $("sigPill").textContent="Faite"; $("sigText").textContent="Signature pour les vidéos protégées : faite. À refaire après chaque mise à jour de Salon."; $("sigBtn").hidden=true; }
+  else { $("sigPill").className="pill unknown"; $("sigPill").textContent="À faire"; $("sigText").textContent="Signature pour les vidéos protégées : sans elle, Netflix (erreur E100) et Disney+ (erreur 83) refusent la lecture. Gratuit, avec un compte castLabs EVS."; $("sigBtn").hidden=!sg.canSign; }
+}
+function render(){
+  renderTabs();
+  const bn=state&&state.banner;
+  $("banner").hidden=!bn;
+  if(bn){
+    const acts=bn.actions||[];
+    $("bannerTitle").textContent=bn.title||""; $("bannerText").textContent=bn.text||"";
+    $("bannerGuide").hidden=!acts.includes("guide"); $("bannerSign").hidden=!acts.includes("sign"); $("bannerRestart").hidden=!acts.includes("restart");
+    $("bannerInstall").hidden=!acts.includes("install"); $("bannerRelease").hidden=!acts.includes("release");
+    $("banner").dataset.kind=bn.kind||"";
+  }
+  const acc=state&&state.active==="accounts";
+  $("accBtn").setAttribute("aria-selected",String(acc));
+  const am=(state&&state.adMuted)||[];
+  $("adPill").hidden=!am.length; $("adText").textContent=am.length?`Pub ${am.join(", ")} : son coupé`:"";
+  if(state&&document.activeElement!==$("muteAds")) $("muteAds").checked=state.muteAds!==false;
+  for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) if(state&&document.activeElement!==$(k)) $(k).checked=state[k]!==false;
+  if(state&&document.activeElement!==$("miniAds")) $("miniAds").checked=state.miniAds!==false;
+  const un=(state&&state.unread)||0;
+  renderMaj(state&&state.maj);
+  $("couchBtn").setAttribute("aria-pressed",String(!!(state&&state.couch)));
+  $("couchBtn").setAttribute("aria-label",state&&state.couch?"Quitter le mode canapé":"Mode canapé");
+  $("bellBadge").hidden=!un; $("bellBadge").textContent=un>9?"9+":String(un);
+  $("bellBtn").setAttribute("aria-expanded",String(!!(state&&state.notifOpen)));
+  $("bellBtn").setAttribute("aria-label",un?`Nouveautés : ${un} non lue${un>1?"s":""}`:"Nouveautés");
+  $("accounts").hidden=!acc||guideOpen;
+  $("guide").hidden=!acc||!guideOpen;
+  renderGuide();
+  const nav=state&&state.nav;
+  $("navbtns").style.visibility=acc?"hidden":"visible";
+  $("back").disabled=!(nav&&nav.canGoBack); $("fwd").disabled=!(nav&&nav.canGoForward);
+  if(acc) renderAccounts();
+  document.title=nav&&nav.title&&!acc?`Salon · ${nav.title}`:"Salon";
+}
+$("back").addEventListener("click",()=>salonShell.nav("back"));
+$("fwd").addEventListener("click",()=>salonShell.nav("forward"));
+$("reload").addEventListener("click",()=>salonShell.nav("reload"));
+$("accBtn").addEventListener("click",()=>{ guideOpen=false; salonShell.show("accounts"); });
+$("bannerSign").addEventListener("click",()=>salonShell.sign());
+$("bannerRestart").addEventListener("click",()=>salonShell.restart());
+$("muteAds").addEventListener("change",e=>salonShell.setPref("muteAds",e.target.checked));
+for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) $(k).addEventListener("change",e=>salonShell.setPref(k,e.target.checked));
+$("miniAds").addEventListener("change",e=>salonShell.setPref("miniAds",e.target.checked));
+$("reportBtn").addEventListener("click",async()=>{
+  const b=$("reportBtn"); b.disabled=true; $("reportMsg").textContent="Création du rapport…";
+  try{ const r=await salonShell.report(); $("reportMsg").textContent=r&&r.ok?`Rapport créé dans Téléchargements : ${r.file.split(/[\\/]/).pop()}. Envoie-le-moi.`:"Le rapport n’a pas pu être créé."; }
+  catch(e){ $("reportMsg").textContent="Le rapport n’a pas pu être créé."; }
+  b.disabled=false;
+});
+$("couchBtn").addEventListener("click",()=>salonShell.couch());
+$("bannerInstall").addEventListener("click",()=>salonShell.majInstall());
+$("majInstall").addEventListener("click",()=>salonShell.majInstall());
+$("bannerRelease").addEventListener("click",()=>salonShell.majRelease());
+$("majCheck").addEventListener("click",()=>salonShell.majCheck());
+$("majTokBtn").addEventListener("click",()=>{ $("majTokForm").hidden=!$("majTokForm").hidden; if(!$("majTokForm").hidden) $("majTok").focus(); });
+$("majTokForm").addEventListener("submit",async e=>{ e.preventDefault(); const r=await salonShell.majToken($("majTok").value); $("majTok").value=""; if(r&&r.ok) $("majTokForm").hidden=true; else $("majText").textContent="Ce jeton n’a pas la bonne forme (il commence par github_pat_)."; });
+$("majTokDel").addEventListener("click",async()=>{ await salonShell.majToken(""); $("majTokForm").hidden=true; });
+function renderMaj(m){
+  if(!m) return;
+  const when=m.at?` (vérifié à ${new Date(m.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})})`:"";
+  const t={
+    off:`Version ${m.current}. Les mises à jour automatiques ne sont pas encore reliées à un dépôt GitHub.`,
+    idle:`Version ${m.current}. Salon vérifie les mises à jour au démarrage puis toutes les 6 h.`,
+    checking:`Version ${m.current}. Recherche d’une mise à jour…`,
+    uptodate:`Version ${m.current} : Salon est à jour${when}.`,
+    downloading:`Téléchargement de Salon ${m.version}…`,
+    ready:`Salon ${m.version} est prête à être installée (tu as la ${m.current}).`,
+    full:`Salon ${m.version} est disponible : elle se réinstalle en entier (bouton Télécharger du bandeau).`,
+    error:`Version ${m.current}. Mise à jour impossible : ${m.reason||"erreur inconnue"}${when}.`,
+  }[m.state]||"";
+  $("majText").textContent=t;
+  $("majInstall").hidden=m.state!=="ready";
+  $("majCheck").disabled=m.state==="checking"||m.state==="downloading"||m.state==="off";
+  $("majTokBtn").hidden=!m.repo;
+  $("majTokBtn").textContent=m.token?"Jeton d’accès GitHub (enregistré)":"Jeton d’accès GitHub";
+}
+$("bellBtn").addEventListener("click",()=>{ const r=$("bellBtn").getBoundingClientRect(); salonShell.notifToggle(r.right+40); });
+$("bannerGuide").addEventListener("click",openGuide);
+$("sigGuide").addEventListener("click",openGuide);
+$("gSign").addEventListener("click",()=>salonShell.sign());
+// Tout afficher / Tout masquer
+const secs=()=>[...document.querySelectorAll("#guide details.sec")];
+const syncToggle=()=>{ $("gToggleAll").textContent=secs().every(d=>d.open)?"Tout masquer":"Tout afficher"; };
+$("gToggleAll").addEventListener("click",()=>{ const open=!secs().every(d=>d.open); secs().forEach(d=>{ d.open=open; }); syncToggle(); });
+secs().forEach(d=>d.addEventListener("toggle",syncToggle));
+syncToggle();
+$("guideBack").addEventListener("click",()=>{ guideOpen=false; render(); $("accBtn").focus(); });
+$("bannerClose").addEventListener("click",()=>salonShell.closeBanner());
+$("sigBtn").addEventListener("click",()=>salonShell.sign());
+document.addEventListener("keydown",e=>{
+  if(e.altKey&&e.key==="ArrowLeft") salonShell.nav("back");
+  if(e.altKey&&e.key==="ArrowRight") salonShell.nav("forward");
+});
+salonShell.onState(s=>{
+  // En quittant Comptes, le guide se referme.
+  if(state&&state.active==="accounts"&&s.active!=="accounts") guideOpen=false;
+  state=s; render();
+});
+salonShell.services().then(s=>{ services=s; render(); salonShell.refresh(); });
+</script>
+</body>
+</html>

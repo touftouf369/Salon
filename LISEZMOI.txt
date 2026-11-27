@@ -1,0 +1,58 @@
+SALON
+=====
+
+Ta liste de films et séries, avec Netflix, Disney+, Prime Video et CANAL+
+dans la même fenêtre.
+
+LANCER
+  Double-clique sur Salon.exe. Rien d'autre à installer.
+
+INSTALLER (raccourcis Bureau et menu Démarrer)
+  Double-clique sur « Installer Salon ». Salon est copié dans
+  %LOCALAPPDATA%\Programs\Salon, sans droits administrateur, et apparaît dans
+  Paramètres > Applications installées (pour le désinstaller).
+
+  Si Windows affiche « Windows a protégé votre ordinateur » : clique sur
+  « Informations complémentaires », puis « Exécuter quand même ». Salon n'est pas
+  signé par un éditeur reconnu par Microsoft.
+
+CONNECTER TES COMPTES
+  Bouton « Comptes » en haut à droite, puis « Se connecter » pour chaque
+  plateforme. Tu te connectes sur la vraie page de la plateforme, dans son onglet ;
+  la connexion est gardée. Salon ne voit pas tes identifiants.
+
+NETFLIX (erreur E100) OU DISNEY+ (erreur 83) REFUSENT DE LIRE
+  Ces plateformes exigent que Salon soit signé. C'est gratuit, une fois, avec un
+  compte castLabs EVS (castLabs publie la version d'Electron qui permet à Salon
+  de lire les vidéos protégées). Guide complet dans Salon : Comptes > « Qu'est-ce
+  que castLabs EVS et pourquoi signer ? ».
+  En bref : Comptes > Signer maintenant (ou « Signer Salon pour Netflix » dans ce
+  dossier). L'assistant installe Python si besoin, crée ton compte EVS (e-mail +
+  code reçu par e-mail), signe et vérifie. À refaire après chaque mise à jour.
+  Attention : « Account Name » doit être UN SEUL MOT SANS ESPACE (ex. SalonMaison).
+  castLabs reçoit les infos du compte et le programme Salon, rien d'autre.
+
+RECHERCHE ET FICHES (gratuit)
+  Titres, résumés, affiches : Wikipédia et Wikidata. Saisons et épisodes :
+  TVmaze (titres d'épisodes en anglais). « Où regarder » : Salon cherche le titre
+  sur chaque plateforme où tu es connecté, en arrière-plan, avec ta session.
+
+PROCHAINES SORTIES
+  Le calendrier des séries de ta liste, jour par jour, sur l'accueil.
+
+MODE CANAPÉ, MANETTE, TOUCHES MULTIMÉDIA
+  F11 (ou le bouton canapé, ou Start sur la manette) : plein écran pour la télé.
+  Flèches ou manette pour se déplacer, A/Entrée pour valider, B/Échap retour.
+  Dans une plateforme : A lecture/pause, ← → 10 s, B retour à Ma liste.
+  Touches Lecture/Pause, Suivant, Précédent du clavier : la vidéo en cours.
+
+MISES À JOUR
+  Salon se met à jour tout seul depuis GitHub : bandeau « Installer et
+  redémarrer ». Pas besoin de re-signer après ces mises à jour.
+
+BANDES-ANNONCES
+  Elles s'ouvrent dans une fenêtre YouTube de Salon, sans compte.
+
+TES DONNÉES
+  Ta liste et tes connexions sont dans %APPDATA%\Salon. Elles restent
+  sur ton ordinateur et survivent aux mises à jour.

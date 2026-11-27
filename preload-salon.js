@@ -1,0 +1,28 @@
+// Pont entre la page Salon et le processus principal : catalogue gratuit,
+// « où regarder » dans tes comptes, ouverture des plateformes dans leurs onglets.
+const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("salonDesktop", {
+  search: (q) => ipcRenderer.invoke("salon:search", String(q)),
+  details: (item) => ipcRenderer.invoke("salon:details", JSON.parse(JSON.stringify(item || {}))),
+  availabilityPlan: () => ipcRenderer.invoke("salon:availability-plan"),
+  availabilityOne: (key, q, results) => ipcRenderer.invoke("salon:availability-one", String(key), String(q), JSON.parse(JSON.stringify(results || []))),
+  prewarm: () => ipcRenderer.send("salon:prewarm"),
+  open: (url) => ipcRenderer.send("salon:open", String(url)),
+  importContinue: () => ipcRenderer.invoke("salon:import"),
+  tonight: () => ipcRenderer.invoke("salon:tonight"),
+  brandIcons: () => ipcRenderer.invoke("brand:icons"),
+  onIcons: (fn) => ipcRenderer.on("salon:icons", (_e, m) => fn(m)),
+  episodes: (item, fresh) => ipcRenderer.invoke("salon:episodes", JSON.parse(JSON.stringify(item || {})), !!fresh),
+  notify: (list) => ipcRenderer.send("salon:notify", JSON.parse(JSON.stringify(list || []))),
+  onCheckNews: (fn) => ipcRenderer.on("salon:check-news", () => fn()),
+  onOpenFiche: (fn) => ipcRenderer.on("salon:open-fiche", (_e, id) => fn(id)),
+  pad: (btn) => ipcRenderer.send("salon:pad", String(btn)),
+  onCouch: (fn) => ipcRenderer.on("salon:couch", (_e, on) => fn(!!on)),
+  leaving: (fresh) => ipcRenderer.invoke("salon:leaving", !!fresh),
+  onLeavingMore: (fn) => ipcRenderer.on("salon:leaving-more", (_e, r) => fn(r)),
+  onSection: (fn) => ipcRenderer.on("salon:section", (_e, name) => fn(String(name))),
+  frDates: (item) => ipcRenderer.invoke("salon:frdates", JSON.parse(JSON.stringify(item || {}))),
+  setUpcoming: (list) => ipcRenderer.send("salon:upcoming", JSON.parse(JSON.stringify(list || []))),
+  setSubs: (subs) => ipcRenderer.send("salon:subs", JSON.parse(JSON.stringify(subs || {}))),
+  onPlaying: (fn) => ipcRenderer.on("salon:playing", (_e, info) => fn(info)),
+});

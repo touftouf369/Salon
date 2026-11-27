@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<title>Salon · pub en cours</title>
+<style>
+:root{--ink:#F2F2F3;--muted:#8B8B93;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:12px/1 Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+header{height:28px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;background:#141417;border-bottom:1px solid #26262b;-webkit-app-region:drag;user-select:none}
+header .dot{width:7px;height:7px;border-radius:50%;background:#ffd98a;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){header .dot{animation:none}}
+header span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9d9de}
+header b{font-weight:600;color:var(--ink)}
+button{-webkit-app-region:no-drag;border:0;background:#ffffff1a;color:var(--ink);border-radius:6px;padding:4px 9px;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#ffffff30}
+button.x{background:none;color:var(--muted);padding:4px 6px}
+button.x:hover{color:var(--ink);background:#ffffff14}
+</style>
+</head>
+<body>
+<header>
+  <i class="dot" aria-hidden="true"></i>
+  <span id="label"><b>Pub en cours</b></span>
+  <button id="big" type="button" title="Revenir au film dans Salon">Agrandir</button>
+  <button class="x" id="close" type="button" aria-label="Fermer le mini-lecteur" title="Remettre dans Salon">✕</button>
+</header>
+<script>
+const p=new URLSearchParams(location.search);
+const name=p.get("name")||"", muted=p.get("muted")==="1";
+document.getElementById("label").replaceChildren(Object.assign(document.createElement("b"),{textContent:"Pub en cours"}),document.createTextNode(` · ${name}${muted?" · son coupé":""}`));
+document.getElementById("big").addEventListener("click",()=>salonShell.miniDock(true));
+document.getElementById("close").addEventListener("click",()=>salonShell.miniDock(false));
+</script>
+</body>
+</html>
