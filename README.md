@@ -171,7 +171,7 @@ pages (CANAL+ : accueil, Cinéma, Séries ; Netflix : accueil, Films, Séries), 
 chaque fiche : CANAL+ la donne dans les données de la fiche (`availabilityEndDate`) ; Netflix : Salon lit
 d'abord la liste publique fr.flixboss.com/partant (une page, quelques secondes : titres, dates, genres,
 résumés) ; si elle ne répond pas, il fait la recherche « Dernière chance » dans Netflix avec ta session
-et lit « Disponible jusqu'au… » sur la fiche de chaque résultat. Salon fait cette lecture d'avance, en arrière-plan, une minute après son démarrage puis
+et lit « Disponible jusqu'au… » sur la fiche de chaque résultat. Salon fait cette lecture d'avance, en arrière-plan, dès son démarrage (et tout de suite après une mise à jour, ou si Netflix ou CANAL+ n'avaient rien donné) puis
 chaque jour : quand tu ouvres l'onglet, tout est prêt. Sinon les titres s'ajoutent au fur et à mesure
 (premiers titres en une minute environ) ; les dates lues sont gardées 7 jours (`%APPDATA%\\Salon\\fins-catalogue.json`). Replays d'émissions et sport exclus ; les
 épisodes sont rangés sous leur série.

@@ -1,6 +1,6 @@
 {
   "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "b99aa2030a44192df02bfecf2072bdbbcb932b52e97e921ac5223d5aed167839",
-  "notes": "Plein écran au lancement. Profil choisi automatiquement sur Netflix et CANAL+ (Comptes → Profil). Dernière chance : une tuile par série, CANAL+ lu derrière « Qui regarde ? ». Mise à jour plus fiable."
+  "sha256": "21f4a3b46ccec64fdc0818f5ecb39107a20bd58e22819e85e4e07f9591be93da",
+  "notes": "Plein écran au lancement. Profil choisi automatiquement sur Netflix et CANAL+ (Comptes → Profil). Dernière chance : une tuile par série, CANAL+ lu derrière « Qui regarde ? », relu tout seul au démarrage après une mise à jour. Mise à jour plus fiable."
 }
