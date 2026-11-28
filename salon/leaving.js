@@ -61,10 +61,30 @@ function primaryRow(t) {
   for (const g of t.genres || []) { const r = ROWS.find((x) => x.codes.includes(g.code)); if (r) return r.id; }
   return "other";
 }
+// Une seule tuile par série et par plateforme : les saisons qui partent sont regroupées
+// (date la plus proche, liste des saisons dans « seasons »).
+const normTitle = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function mergeSeries(list) {
+  const out = [], byKey = new Map();
+  for (const t of list) {
+    if (!t || t.kind !== "serie") { out.push(t); continue; }
+    const k = t.platform + "|" + normTitle(t.title);
+    const g = byKey.get(k);
+    if (!g) { const c = { ...t, seasons: t.season ? [t.season] : [] }; byKey.set(k, c); out.push(c); continue; }
+    if (t.season && !g.seasons.includes(t.season)) g.seasons.push(t.season);
+    if (t.until < g.until) { g.until = t.until; g.noDate = t.noDate; }
+    if (t.mine) { g.mine = true; g.itemId = g.itemId || t.itemId; }
+    if (!g.backdrop && t.backdrop) g.backdrop = t.backdrop;
+    if (!g.summary && t.summary) g.summary = t.summary;
+    for (const x of t.genres || []) if (!(g.genres || []).some((y) => y.code === x.code)) g.genres = [...(g.genres || []), x];
+  }
+  for (const t of byKey.values()) { t.seasons.sort((a, b) => a - b); t.season = t.seasons.length === 1 ? t.seasons[0] : null; }
+  return out;
+}
 function rowsFor(list, now) {
   now = now || Date.now();
   const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
-  const live = (list || []).filter((t) => t && t.until >= d0.getTime()).sort((a, b) => a.until - b.until || a.title.localeCompare(b.title, "fr"));
+  const live = mergeSeries((list || []).filter((t) => t && t.until >= d0.getTime())).sort((a, b) => a.until - b.until || a.title.localeCompare(b.title, "fr"));
   const out = [];
   const mine = live.filter((t) => t.mine);
   if (mine.length) out.push({ id: "mine", label: "Dans ta liste", items: mine });
@@ -87,6 +107,6 @@ function untilLabel(until, now, noDate) {
   return { text: "Jusqu’au " + new Date(until).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), urgent: false };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { PACKAGES, BUCKETS, QUERY, vars, normalize, rowsFor, untilLabel, ROWS, primaryRow };
+if (typeof module !== "undefined" && module.exports) module.exports = { PACKAGES, BUCKETS, QUERY, vars, normalize, rowsFor, untilLabel, ROWS, primaryRow, mergeSeries };
 if (typeof window !== "undefined") window.SalonLeaving = { rowsFor, untilLabel, ROWS, primaryRow };
 })();

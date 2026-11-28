@@ -149,6 +149,13 @@ Par défaut, Salon se lance à l'ouverture de ta session Windows, réduit dans l
 nouveautés, si bien que tout est prêt quand tu l'ouvres. Lancé à la main, il commence aussi cette
 lecture dès son ouverture. Le désinstalleur retire ce lancement automatique.
 
+## Profil choisi automatiquement
+
+Comptes → **Profil** : écris le nom de ton profil (ex. Alex). Salon passe tout seul l'écran
+« Qui est-ce ? » de Netflix et « Qui regarde ? » de CANAL+, dans leurs onglets comme dans les lectures
+en arrière-plan (Dernière chance). Sans nom réglé, les lectures CANAL+ en arrière-plan prennent le
+premier profil (jamais Enfants).
+
 ## Dernière chance
 
 Onglet **Dernière chance** (barre du haut, à côté de Ma liste) : ce qui quitte bientôt le catalogue

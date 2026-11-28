@@ -8,7 +8,7 @@ const components = electron.components; // présent seulement dans Electron cast
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const { SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
+const { profilePick, SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
 const catalog = require("./catalog");
 const availability = require("./availability");
 const playback = require("./playback");
@@ -136,6 +136,12 @@ function makeView(key) {
   };
   wc.on("did-navigate", seen);
   wc.on("did-navigate-in-page", seen);
+  if (key === "netflix" || key === "canal") {
+    // « Qui est-ce ? » / « Qui regarde ? » : on choisit tout seul le profil réglé dans Comptes
+    const pick = () => { if (!getPrefs().profileName) return; for (const ms of [1200, 3000, 6000]) setTimeout(() => { if (!wc.isDestroyed()) wc.executeJavaScript(profilePick(getPrefs().profileName, false)).catch(() => {}); }, ms); };
+    wc.on("did-finish-load", pick);
+    wc.on("did-navigate-in-page", pick);
+  }
   if (SERVICES[key] && SERVICES[key].probeDom) {
     // CANAL+ : quand tu navigues dans son onglet (connexion, déconnexion), on revérifie en arrière-plan
     let tt = null;
@@ -385,7 +391,7 @@ function sendStateNow() {
     icons: iconsMap(),
     muteAds: getPrefs().muteAds,
     miniAds: getPrefs().miniAds,
-    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart,
+    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, profileName: getPrefs().profileName,
     hidden: Object.keys(SERVICES).filter((k) => !subscribed(k)),
     couch,
     maj: majPublic(),
@@ -447,6 +453,7 @@ function autoSign() {
 const prefsFile = () => path.join(app.getPath("userData"), "reglages.json");
 let prefs = null;
 const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true };
+const TEXT_PREFS = { profileName: "" }; // réglages texte (Comptes)
 // Lancement à l'ouverture de la session Windows, réduit dans la barre des tâches (« --au-demarrage »)
 const AT_LOGIN = process.argv.includes("--au-demarrage");
 function applyAutoStart() {
@@ -458,7 +465,13 @@ function applyAutoStart() {
 const playerCfg = () => ({ skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO });
 // Passer l'intro, le générique, VO : installé dans le lecteur de la plateforme dès qu'une vidéo démarre
 function installPlayer(wc) { if (wc && !wc.isDestroyed()) wc.executeJavaScript(player.script(playerCfg())).catch(() => {}); }
-function getPrefs() { if (!prefs) { try { prefs = { ...PREF_DEFAULTS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")) }; } catch { prefs = { ...PREF_DEFAULTS }; } } return prefs; }
+function getPrefs() { if (!prefs) { try { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")) }; } catch { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS }; } } return prefs; }
+ipcMain.on("prefs:setText", (_e, k, v) => {
+  if (!(k in TEXT_PREFS)) return;
+  getPrefs()[k] = String(v || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40);
+  try { fs.writeFileSync(prefsFile(), JSON.stringify(prefs)); } catch {}
+  sendState();
+});
 ipcMain.on("prefs:set", (_e, k, v) => {
   if (!(k in PREF_DEFAULTS)) return;
   getPrefs()[k] = !!v;
@@ -773,8 +786,15 @@ function scanPage(key, url) {
     const finish = () => { if (done) return; done = true; clearTimeout(t); try { w.destroy(); } catch {} resolve({ cards: [...cards.values()], rows, depart, cap }); };
     if (key === "netflix") w.webContents.on("dom-ready", () => w.webContents.executeJavaScript(NETFLIX_CAPTURE).catch(() => {}));
     const t = setTimeout(finish, 45000);
+    let picked = false;
     const step = async () => {
       if (done || w.isDestroyed()) return;
+      // « Qui regarde ? » → profil réglé dans Comptes (CANAL+ : sinon le premier), puis on recharge la page voulue
+      if ((key === "canal" || key === "netflix") && !picked && await w.webContents.executeJavaScript(profilePick(getPrefs().profileName, key === "canal")).catch(() => false)) {
+        picked = true; diag.note(`dernière chance ${key} : profil choisi sur « Qui regarde ? »`);
+        setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(step, 2500)); w.loadURL(url).catch(finish); } }, 3000);
+        return;
+      }
       const c = await w.webContents.executeJavaScript(CARD_LINKS).catch(() => []);
       for (const x of c || []) { const f = ficheUrl(key, x.href); if (f && !cards.has(f)) cards.set(f, { url: f, title: x.title, img: x.img }); }
       const h = await w.webContents.executeJavaScript(HOME_SCAN).catch(() => null);
@@ -1055,9 +1075,15 @@ function readTitlePage(key, url, opts) {
     const finish = () => { if (done) return; done = true; clearTimeout(t1); try { w.destroy(); } catch {} resolve(best); };
     const t1 = setTimeout(finish, 25000);
     // Les pages se remplissent après le chargement : on relit plusieurs fois et on garde la plus riche
-    let n = 0;
+    let n = 0, picked = false;
     const look = async () => {
       if (done || w.isDestroyed()) return;
+      // « Qui regarde ? » → profil réglé dans Comptes (CANAL+ : sinon le premier), puis on recharge la fiche
+      if ((key === "canal" || key === "netflix") && !picked && await w.webContents.executeJavaScript(profilePick(getPrefs().profileName, key === "canal")).catch(() => false)) {
+        picked = true;
+        setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(look, o.first)); w.loadURL(url).catch(finish); } }, 2500);
+        return;
+      }
       const r = await w.webContents.executeJavaScript(READ_PAGE).catch(() => null);
       if (r && (!best || r.txt.length > best.txt.length)) best = r;
       if (best && frdates.parse(best.txt).length) return finish();
@@ -1457,10 +1483,18 @@ ipcMain.on("maj:install", () => {
   const helper = path.join(path.dirname(process.execPath), "outils", "MettreAJour.ps1");
   if (process.platform !== "win32" || !fs.existsSync(helper)) { if (maj.page) shell.openExternal(maj.page); return; }
   const { spawn } = require("node:child_process");
-  const p = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
-    "-Zip", maj.file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
-  p.unref();
-  app.quit();
+  // Chemin complet de PowerShell (le PATH vu par Salon peut ne pas le contenir) ; Salon ne se ferme
+  // qu'une fois le script réellement lancé, sinon il reste ouvert et le dit.
+  const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  let p;
+  try {
+    p = spawn(fs.existsSync(ps) ? ps : "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
+      "-Zip", maj.file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
+  } catch (e) { p = null; diag.note(`mise à jour : lancement impossible : ${e.message}`); }
+  const fail = (msg) => { diag.note(`mise à jour : ${msg}`); setMaj({ ...maj, state: "error", reason: "le script de mise à jour n'a pas démarré" }); };
+  if (!p) return fail("PowerShell introuvable");
+  p.once("error", (e) => fail(e.message));
+  p.once("spawn", () => { p.unref(); setTimeout(() => app.quit(), 300); });
 });
 const majPublic = () => ({ state: maj.state, version: maj.version || null, reason: maj.reason || null, at: maj.at || null, repo: majRepo(), token: fs.existsSync(tokenFile()), current: app.getVersion() });
 
@@ -1475,7 +1509,9 @@ async function start() {
     show: !AT_LOGIN,
     webPreferences: { preload: path.join(__dirname, "preload-shell.js"), contextIsolation: true, sandbox: true },
   });
-  if (AT_LOGIN) win.minimize(); // ouverture de session : Salon se prépare, réduit dans la barre des tâches
+  // Salon s'ouvre en plein écran (fenêtre agrandie) ; à l'ouverture de session il se prépare réduit
+  // dans la barre des tâches, et s'agrandit la première fois qu'on l'affiche.
+  if (AT_LOGIN) { win.minimize(); win.once("restore", () => win.maximize()); } else win.maximize();
   win.loadFile(path.join(__dirname, "shell.html"));
   win.on("resize", () => { layout(); closeNotifs(); });
   win.on("minimize", () => setTimeout(leaveDuringAd, 50));

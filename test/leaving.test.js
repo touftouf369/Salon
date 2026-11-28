@@ -20,3 +20,18 @@ test("dernière chance : lecture JustWatch, rangées par genre, libellés", () =
   assert.equal(untilLabel(new Date(2026, 10, 29).getTime(), now).text, "Plus que 3 jours");
   assert.equal(untilLabel(new Date(2026, 11, 18).getTime(), now).text, "Jusqu’au 18 déc.");
 });
+
+test("dernière chance : une seule tuile par série (saisons regroupées)", () => {
+  const d = (n) => new Date(2026, 10, 26 + n).getTime();
+  const s = (season, until, extra) => ({ id: "bb" + season, platform: "prime", kind: "serie", title: "Blue Bloods", season, until, genres: [{ code: "crm", name: "Policier" }], ...extra });
+  const rows = rowsFor([s(5, d(3)), s(3, d(2), { backdrop: "https://x/b.jpg" }), s(7, d(4)), { ...s(1, d(1)), platform: "netflix" },
+    { id: "f", platform: "prime", kind: "film", title: "Blue Bloods", until: d(1), genres: [{ code: "crm" }] }], now);
+  const items = rows.find((r) => r.id === "thriller").items;
+  const bb = items.filter((t) => t.kind === "serie" && t.platform === "prime");
+  assert.equal(bb.length, 1);
+  assert.deepEqual(bb[0].seasons, [3, 5, 7]);
+  assert.equal(bb[0].season, null);
+  assert.equal(bb[0].until, d(2));
+  assert.equal(items.filter((t) => t.kind === "serie" && t.platform === "netflix")[0].season, 1);
+  assert.equal(items.filter((t) => t.kind === "film").length, 1);
+});

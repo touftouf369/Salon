@@ -203,6 +203,9 @@ h2{font-size:1rem;margin:34px 0 10px}
   <h2>Démarrage</h2>
   <label class="toggle" for="autoStart"><span>Lancer Salon à l’ouverture de Windows<br><span class="note" style="margin:0">Réduit dans la barre des tâches : Salon prépare Dernière chance, le calendrier et les nouveautés pendant que tu fais autre chose. Tout est prêt quand tu l’ouvres.</span></span><input type="checkbox" id="autoStart"></label>
 
+  <h2>Profil</h2>
+  <label class="toggle" for="profileName"><span>Profil choisi automatiquement (Netflix, CANAL+)<br><span class="note" style="margin:0">Écris le nom exact de ton profil (ex. Alex) : Salon passe l’écran « Qui est-ce ? » / « Qui regarde ? » tout seul. Vide : tu choisis toi-même.</span></span><input type="text" id="profileName" maxlength="40" placeholder="Nom du profil" autocomplete="off" spellcheck="false" style="width:170px;background:#1a1a1e;border:1px solid #ffffff2e;border-radius:8px;padding:8px 10px"></label>
+
   <h2>Lecture</h2>
   <label class="toggle" for="skipIntro"><span>Passer l’intro et le résumé automatiquement<br><span class="note" style="margin:0">Salon clique pour toi sur « Passer l’intro » ou « Passer le récap » quand la plateforme les affiche. Jamais sur une pub.</span></span><input type="checkbox" id="skipIntro"></label>
   <label class="toggle" for="skipCredits"><span>Passer le générique de fin vers l’épisode suivant<br><span class="note" style="margin:0">Quand la plateforme propose l’épisode suivant pendant le générique, il se lance tout de suite.</span></span><input type="checkbox" id="skipCredits"></label>
@@ -414,6 +417,7 @@ function render(){
   if(state&&document.activeElement!==$("muteAds")) $("muteAds").checked=state.muteAds!==false;
   for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) if(state&&document.activeElement!==$(k)) $(k).checked=state[k]!==false;
   if(state&&document.activeElement!==$("miniAds")) $("miniAds").checked=state.miniAds!==false;
+  if(state&&document.activeElement!==$("profileName")) $("profileName").value=state.profileName||"";
   const un=(state&&state.unread)||0;
   renderMaj(state&&state.maj);
   $("couchBtn").setAttribute("aria-pressed",String(!!(state&&state.couch)));
@@ -438,6 +442,7 @@ $("bannerSign").addEventListener("click",()=>salonShell.sign());
 $("bannerRestart").addEventListener("click",()=>salonShell.restart());
 $("muteAds").addEventListener("change",e=>salonShell.setPref("muteAds",e.target.checked));
 for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) $(k).addEventListener("change",e=>salonShell.setPref(k,e.target.checked));
+$("profileName").addEventListener("change",e=>salonShell.setPrefText("profileName",e.target.value));
 $("miniAds").addEventListener("change",e=>salonShell.setPref("miniAds",e.target.checked));
 $("reportBtn").addEventListener("click",async()=>{
   const b=$("reportBtn"); b.disabled=true; $("reportMsg").textContent="Création du rapport…";
