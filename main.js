@@ -1457,10 +1457,18 @@ ipcMain.on("maj:install", () => {
   const helper = path.join(path.dirname(process.execPath), "outils", "MettreAJour.ps1");
   if (process.platform !== "win32" || !fs.existsSync(helper)) { if (maj.page) shell.openExternal(maj.page); return; }
   const { spawn } = require("node:child_process");
-  const p = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
-    "-Zip", maj.file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
-  p.unref();
-  app.quit();
+  // Chemin complet de PowerShell (le PATH vu par Salon peut ne pas le contenir) ; Salon ne se ferme
+  // qu'une fois le script réellement lancé, sinon il reste ouvert et le dit.
+  const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  let p;
+  try {
+    p = spawn(fs.existsSync(ps) ? ps : "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
+      "-Zip", maj.file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
+  } catch (e) { p = null; diag.note(`mise à jour : lancement impossible : ${e.message}`); }
+  const fail = (msg) => { diag.note(`mise à jour : ${msg}`); setMaj({ ...maj, state: "error", reason: "le script de mise à jour n'a pas démarré" }); };
+  if (!p) return fail("PowerShell introuvable");
+  p.once("error", (e) => fail(e.message));
+  p.once("spawn", () => { p.unref(); setTimeout(() => app.quit(), 300); });
 });
 const majPublic = () => ({ state: maj.state, version: maj.version || null, reason: maj.reason || null, at: maj.at || null, repo: majRepo(), token: fs.existsSync(tokenFile()), current: app.getVersion() });
 

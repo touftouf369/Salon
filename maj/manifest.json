@@ -1,6 +1,6 @@
 {
-  "version": "2.2.10",
+  "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "27677ea7305454afca367df76d618c502bc071de0acf64506b9bcf5e99fd7985",
-  "notes": "Dernière chance en pleine largeur, façon Netflix (tuiles et textes plus grands, rangées resserrées). CANAL+ : la date de départ est lue sur la fiche affichée."
+  "sha256": "e55172d8454b9b33a92198f61d512575d63be0dc1d450cc5dcf4e960ad529db0",
+  "notes": "Dernière chance : une seule tuile par série (saisons regroupées). Installer et redémarrer : Salon ne se ferme plus si le script de mise à jour ne démarre pas."
 }
