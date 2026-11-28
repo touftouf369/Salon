@@ -1480,20 +1480,42 @@ ipcMain.handle("maj:token", (_e, tok) => {
   return { ok: true };
 });
 // Lance outils\MettreAJour.ps1 (fenêtre cachée) : il attend la fermeture de Salon, remplace l'appli
-// par l'archive, puis relance Salon. Salon ne se ferme qu'une fois le script réellement démarré.
+// par l'archive, puis relance Salon. Lancé directement par Salon, le script était arrêté par Windows en
+// même temps que Salon (aucune ligne dans le journal) : on le fait donc démarrer par l'Explorateur
+// Windows, via un petit script VBS (fenêtre cachée), qui laisse une marque quand il a démarré.
+// Sans marque au bout de 8 s : ancien lancement direct, en dernier recours.
 function launchUpdater(file, onFail, onStart) {
   const helper = path.join(path.dirname(process.execPath), "outils", "MettreAJour.ps1");
   if (process.platform !== "win32" || !fs.existsSync(helper)) return onFail("outils\\MettreAJour.ps1 introuvable");
   const { spawn } = require("node:child_process");
-  // Chemin complet de PowerShell (le PATH vu par Salon peut ne pas le contenir)
-  const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  let p;
+  const win32 = process.env.SystemRoot || "C:\\Windows";
+  const psPath = path.join(win32, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const ps = fs.existsSync(psPath) ? psPath : "powershell.exe";
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
+    "-Zip", file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)];
+  const started = () => { if (onStart) onStart(); setTimeout(() => app.quit(), 300); };
+  const direct = () => {
+    let p;
+    try { p = spawn(ps, args, { detached: true, stdio: "ignore", windowsHide: true }); } catch (e) { return onFail(`lancement impossible : ${e.message}`); }
+    p.once("error", (e) => onFail(e.message));
+    p.once("spawn", () => { p.unref(); started(); });
+  };
   try {
-    p = spawn(fs.existsSync(ps) ? ps : "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
-      "-Zip", file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
-  } catch (e) { return onFail(`lancement impossible : ${e.message}`); }
-  p.once("error", (e) => onFail(e.message));
-  p.once("spawn", () => { p.unref(); if (onStart) onStart(); setTimeout(() => app.quit(), 300); });
+    const dir = app.getPath("temp"), vbs = path.join(dir, "salon-mise-a-jour.vbs"), mark = path.join(dir, "salon-mise-a-jour.ok");
+    fs.rmSync(mark, { force: true });
+    const q = (t) => String(t).replace(/"/g, '""');
+    const cmd = [ps, ...args].map((x) => (/[\s"]/.test(x) ? `"${x}"` : x)).join(" ");
+    const code = `Set fso = CreateObject("Scripting.FileSystemObject")\r\nfso.CreateTextFile("${q(mark)}", True).Close\r\nCreateObject("WScript.Shell").Run "${q(cmd)}", 0, False\r\n`;
+    fs.writeFileSync(vbs, "\ufeff" + code, "utf16le"); // UTF-16 : chemins avec accents
+    const e = spawn(path.join(win32, "explorer.exe"), [vbs], { detached: true, stdio: "ignore" });
+    e.on("error", () => {});
+    e.unref();
+    let n = 0;
+    const wait = setInterval(() => {
+      if (fs.existsSync(mark)) { clearInterval(wait); diag.note("mise à jour : script lancé par l'Explorateur"); return started(); }
+      if (++n >= 40) { clearInterval(wait); diag.note("mise à jour : l'Explorateur n'a pas lancé le script, lancement direct"); direct(); }
+    }, 200);
+  } catch (err) { diag.note(`mise à jour : ${err.message}, lancement direct`); direct(); }
 }
 ipcMain.on("maj:install", () => {
   if (maj.state !== "ready" || !fs.existsSync(maj.file || "")) return;
@@ -1513,7 +1535,7 @@ function autoInstallAtStart() {
     if (crypto.createHash("sha256").update(fs.readFileSync(r.file)).digest("hex") !== r.sha256) return Promise.resolve(false);
     fs.rmSync(readyFile(), { force: true }); // une seule tentative : en cas d'échec, Salon démarre normalement
     return new Promise((resolve) => {
-      const t = setTimeout(() => resolve(false), 5000);
+      const t = setTimeout(() => resolve(false), 15000);
       launchUpdater(r.file, (msg) => { clearTimeout(t); diag.note(`mise à jour automatique : ${msg}`); resolve(false); }, () => { clearTimeout(t); resolve(true); });
     });
   } catch { return Promise.resolve(false); }
