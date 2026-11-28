@@ -391,7 +391,7 @@ function sendStateNow() {
     icons: iconsMap(),
     muteAds: getPrefs().muteAds,
     miniAds: getPrefs().miniAds,
-    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, profileName: getPrefs().profileName,
+    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, autoUpdate: getPrefs().autoUpdate, profileName: getPrefs().profileName,
     hidden: Object.keys(SERVICES).filter((k) => !subscribed(k)),
     couch,
     maj: majPublic(),
@@ -452,7 +452,7 @@ function autoSign() {
 /* ---------- Réglages ---------- */
 const prefsFile = () => path.join(app.getPath("userData"), "reglages.json");
 let prefs = null;
-const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true };
+const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true, autoUpdate: true };
 const TEXT_PREFS = { profileName: "" }; // réglages texte (Comptes)
 // Lancement à l'ouverture de la session Windows, réduit dans la barre des tâches (« --au-demarrage »)
 const AT_LOGIN = process.argv.includes("--au-demarrage");
@@ -1031,7 +1031,7 @@ function leavingHandler(fresh) {
       // Rien sur JustWatch (Netflix, CANAL+) et connecté : lecture de leurs fiches, en arrière-plan
       const home = parts.filter((p) => !p.items.length && (p.key === "netflix" || p.key === "canal") && accountsSnapshot()[p.key] !== "disconnected");
       for (const p of home) p.via = "page d'accueil";
-      const build = () => ({ ok: true, v: 4, debug: { ...homeDebug }, at: Date.now(), items: parts.flatMap((p) => p.items),
+      const build = () => ({ ok: true, v: 4, appV: app.getVersion(), debug: { ...homeDebug }, at: Date.now(), items: parts.flatMap((p) => p.items),
         sources: parts.map((p) => ({ key: p.key, name: SERVICES[p.key].name, count: p.items.length, via: p.via || null, error: p.error || null })),
         pending: home.filter((p) => !p.done).map((p) => SERVICES[p.key].name) });
       const res = build(); saveLeaving(res);
@@ -1458,6 +1458,7 @@ function checkMaj(manual) {
       for (const f of fs.readdirSync(majDir())) if (f !== path.basename(ready)) fs.rmSync(path.join(majDir(), f), { force: true, recursive: true });
       fs.writeFileSync(ready, buf);
     }
+    try { fs.writeFileSync(readyFile(), JSON.stringify({ version: r.version, sha256: m.sha256, file: ready })); } catch {}
     setMaj({ state: "ready", version: r.version, notes: r.notes, page: r.page, file: ready });
   })().catch((e) => {
     const why = e.status === 404 ? (majToken() ? "dépôt introuvable ou jeton refusé" : "dépôt introuvable (s'il est privé, ajoute un jeton)") : e.status === 401 || e.status === 403 ? "accès refusé par GitHub (jeton ?)" : String(e.message || e);
@@ -1478,24 +1479,45 @@ ipcMain.handle("maj:token", (_e, tok) => {
   checkMaj(true);
   return { ok: true };
 });
-ipcMain.on("maj:install", () => {
-  if (maj.state !== "ready" || !fs.existsSync(maj.file || "")) return;
+// Lance outils\MettreAJour.ps1 (fenêtre cachée) : il attend la fermeture de Salon, remplace l'appli
+// par l'archive, puis relance Salon. Salon ne se ferme qu'une fois le script réellement démarré.
+function launchUpdater(file, onFail, onStart) {
   const helper = path.join(path.dirname(process.execPath), "outils", "MettreAJour.ps1");
-  if (process.platform !== "win32" || !fs.existsSync(helper)) { if (maj.page) shell.openExternal(maj.page); return; }
+  if (process.platform !== "win32" || !fs.existsSync(helper)) return onFail("outils\\MettreAJour.ps1 introuvable");
   const { spawn } = require("node:child_process");
-  // Chemin complet de PowerShell (le PATH vu par Salon peut ne pas le contenir) ; Salon ne se ferme
-  // qu'une fois le script réellement lancé, sinon il reste ouvert et le dit.
+  // Chemin complet de PowerShell (le PATH vu par Salon peut ne pas le contenir)
   const ps = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
   let p;
   try {
     p = spawn(fs.existsSync(ps) ? ps : "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", helper,
-      "-Zip", maj.file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
-  } catch (e) { p = null; diag.note(`mise à jour : lancement impossible : ${e.message}`); }
-  const fail = (msg) => { diag.note(`mise à jour : ${msg}`); setMaj({ ...maj, state: "error", reason: "le script de mise à jour n'a pas démarré" }); };
-  if (!p) return fail("PowerShell introuvable");
-  p.once("error", (e) => fail(e.message));
-  p.once("spawn", () => { p.unref(); setTimeout(() => app.quit(), 300); });
+      "-Zip", file, "-AppDir", __dirname, "-Exe", process.execPath, "-WaitPid", String(process.pid)], { detached: true, stdio: "ignore", windowsHide: true });
+  } catch (e) { return onFail(`lancement impossible : ${e.message}`); }
+  p.once("error", (e) => onFail(e.message));
+  p.once("spawn", () => { p.unref(); if (onStart) onStart(); setTimeout(() => app.quit(), 300); });
+}
+ipcMain.on("maj:install", () => {
+  if (maj.state !== "ready" || !fs.existsSync(maj.file || "")) return;
+  const helper = path.join(path.dirname(process.execPath), "outils", "MettreAJour.ps1");
+  if (process.platform !== "win32" || !fs.existsSync(helper)) { if (maj.page) shell.openExternal(maj.page); return; }
+  launchUpdater(maj.file, (msg) => { diag.note(`mise à jour : ${msg}`); setMaj({ ...maj, state: "error", reason: "le script de mise à jour n'a pas démarré" }); });
 });
+// Installation automatique (Comptes → Mises à jour, activée par défaut) : une version téléchargée et
+// vérifiée pendant une session s'installe au lancement suivant de Salon, avant l'ouverture de la fenêtre
+// (jamais pendant que tu regardes, ni au lancement avec Windows). Renvoie true si l'installation démarre.
+const readyFile = () => path.join(majDir(), "pret.json");
+function autoInstallAtStart() {
+  if (!getPrefs().autoUpdate || AT_LOGIN || process.platform !== "win32") return Promise.resolve(false);
+  try {
+    const r = JSON.parse(fs.readFileSync(readyFile(), "utf8"));
+    if (!r || !update.newer(r.version, app.getVersion()) || !fs.existsSync(r.file)) return Promise.resolve(false);
+    if (crypto.createHash("sha256").update(fs.readFileSync(r.file)).digest("hex") !== r.sha256) return Promise.resolve(false);
+    fs.rmSync(readyFile(), { force: true }); // une seule tentative : en cas d'échec, Salon démarre normalement
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(false), 5000);
+      launchUpdater(r.file, (msg) => { clearTimeout(t); diag.note(`mise à jour automatique : ${msg}`); resolve(false); }, () => { clearTimeout(t); resolve(true); });
+    });
+  } catch { return Promise.resolve(false); }
+}
 const majPublic = () => ({ state: maj.state, version: maj.version || null, reason: maj.reason || null, at: maj.at || null, repo: majRepo(), token: fs.existsSync(tokenFile()), current: app.getVersion() });
 
 /* ---------- Démarrage ---------- */
@@ -1537,12 +1559,22 @@ if (process.platform === "win32") app.setAppUserModelId("Salon");
 app.whenReady().then(async () => {
   catalog.setFetch((url, opts) => net.fetch(url, opts)); // réseau de Chromium (proxy du système)
   Object.keys(SERVICES).forEach(prepareSession); // surveille les connexions même onglet fermé
+  if (await autoInstallAtStart()) return; // mise à jour prête : installée tout de suite, Salon se relance tout seul
   start();
   setTimeout(() => checkMaj(false), 20000);
   applyAutoStart();
   // Dernière chance prête d'avance : lecture en arrière-plan dès le démarrage (quelques secondes, le temps
-  // que l'accueil s'affiche), puis toutes les 6 h si la dernière lecture a plus de 20 h
-  const preloadLeaving = () => { try { const m = leavingMem || JSON.parse(fs.readFileSync(leavingFile(), "utf8")); if (m && m.v === 4 && Date.now() - m.at < 20 * 3600e3) return; } catch {} leavingHandler(false); };
+  // que l'accueil s'affiche), puis toutes les 6 h si la dernière lecture a plus de 20 h. Relue aussi tout
+  // de suite après une mise à jour de Salon, et si Netflix ou CANAL+ n'avaient rien donné (lecture de plus de 2 h).
+  const preloadLeaving = () => {
+    try {
+      const m = leavingMem || JSON.parse(fs.readFileSync(leavingFile(), "utf8"));
+      const age = m ? Date.now() - m.at : Infinity;
+      const emptyHome = m && (m.sources || []).some((x) => /accueil/.test(x.via || "") && !x.count);
+      if (m && m.v === 4 && m.appV === app.getVersion() && age < 20 * 3600e3 && !(emptyHome && age > 2 * 3600e3)) return;
+    } catch {}
+    leavingHandler(true);
+  };
   setTimeout(preloadLeaving, AT_LOGIN ? 1000 : 4000);
   setInterval(preloadLeaving, 6 * 3600e3);
   setInterval(() => checkMaj(false), 6 * 3600e3);
