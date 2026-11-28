@@ -223,6 +223,9 @@ empreinte SHA-256) et `salon-app.zip` (le dossier de l'appli). S'il y a plus ré
 vérifie l'empreinte et affiche **Installer et redémarrer** : Salon se ferme, `outils\MettreAJour.ps1`
 remplace le dossier de l'appli (`resources\app`) et relance Salon en quelques secondes (journal :
 `%LOCALAPPDATA%\Salon-mise-a-jour.log` ; en cas de souci, l'ancienne version est remise).
+Avec **Installer les mises à jour automatiquement** (Comptes → Mises à jour, activé par défaut), une
+version téléchargée s'installe toute seule au lancement suivant de Salon, avant l'ouverture de la fenêtre
+(jamais pendant une lecture, ni au lancement avec Windows).
 Salon.exe et sa signature castLabs ne changent pas : **pas besoin de re-signer**. Seule une version qui
 change Electron demande une réinstallation complète (bandeau **Télécharger**, puis signature, choix 2).
 
