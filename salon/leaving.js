@@ -61,16 +61,16 @@ function primaryRow(t) {
   for (const g of t.genres || []) { const r = ROWS.find((x) => x.codes.includes(g.code)); if (r) return r.id; }
   return "other";
 }
-// Une seule tuile par série et par plateforme : les saisons qui partent sont regroupées
-// (date la plus proche, liste des saisons dans « seasons »).
+// Une seule tuile par titre et par plateforme : les saisons d'une série sont regroupées (date la plus
+// proche, liste des saisons dans « seasons ») ; un film vu plusieurs fois n'apparaît qu'une fois.
 const normTitle = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function mergeSeries(list) {
   const out = [], byKey = new Map();
   for (const t of list) {
-    if (!t || t.kind !== "serie") { out.push(t); continue; }
-    const k = t.platform + "|" + normTitle(t.title);
+    if (!t) continue;
+    const k = t.platform + "|" + (t.kind === "serie" ? "s" : "f") + "|" + normTitle(t.title);
     const g = byKey.get(k);
-    if (!g) { const c = { ...t, seasons: t.season ? [t.season] : [] }; byKey.set(k, c); out.push(c); continue; }
+    if (!g) { const c = { ...t, seasons: t.kind === "serie" && t.season ? [t.season] : [] }; byKey.set(k, c); out.push(c); continue; }
     if (t.season && !g.seasons.includes(t.season)) g.seasons.push(t.season);
     if (t.until < g.until) { g.until = t.until; g.noDate = t.noDate; }
     if (t.mine) { g.mine = true; g.itemId = g.itemId || t.itemId; }
@@ -78,7 +78,10 @@ function mergeSeries(list) {
     if (!g.summary && t.summary) g.summary = t.summary;
     for (const x of t.genres || []) if (!(g.genres || []).some((y) => y.code === x.code)) g.genres = [...(g.genres || []), x];
   }
-  for (const t of byKey.values()) { t.seasons.sort((a, b) => a - b); t.season = t.seasons.length === 1 ? t.seasons[0] : null; }
+  for (const t of byKey.values()) {
+    if (t.kind !== "serie") { delete t.seasons; continue; }
+    t.seasons.sort((a, b) => a - b); t.season = t.seasons.length === 1 ? t.seasons[0] : null;
+  }
   return out;
 }
 function rowsFor(list, now) {
