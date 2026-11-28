@@ -1,6 +1,6 @@
 {
-  "version": "2.2.11",
+  "version": "2.2.12",
   "electron": "45.2.1+wvcus",
-  "sha256": "21f4a3b46ccec64fdc0818f5ecb39107a20bd58e22819e85e4e07f9591be93da",
-  "notes": "Plein écran au lancement. Profil choisi automatiquement sur Netflix et CANAL+ (Comptes → Profil). Dernière chance : une tuile par série, CANAL+ lu derrière « Qui regarde ? », relu tout seul au démarrage après une mise à jour. Mise à jour plus fiable."
+  "sha256": "ef6f0326149950cccbfdaa3e97fee97c087daed761c3fe51e962bde1698b3e08",
+  "notes": "Dernière chance relue toute seule au démarrage après une mise à jour, ou si Netflix ou CANAL+ n'avaient rien donné : plus besoin de cliquer sur Actualiser."
 }
