@@ -1483,7 +1483,9 @@ async function start() {
     show: !AT_LOGIN,
     webPreferences: { preload: path.join(__dirname, "preload-shell.js"), contextIsolation: true, sandbox: true },
   });
-  if (AT_LOGIN) win.minimize(); // ouverture de session : Salon se prépare, réduit dans la barre des tâches
+  // Salon s'ouvre en plein écran (fenêtre agrandie) ; à l'ouverture de session il se prépare réduit
+  // dans la barre des tâches, et s'agrandit la première fois qu'on l'affiche.
+  if (AT_LOGIN) { win.minimize(); win.once("restore", () => win.maximize()); } else win.maximize();
   win.loadFile(path.join(__dirname, "shell.html"));
   win.on("resize", () => { layout(); closeNotifs(); });
   win.on("minimize", () => setTimeout(leaveDuringAd, 50));
