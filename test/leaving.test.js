@@ -35,3 +35,13 @@ test("dernière chance : une seule tuile par série (saisons regroupées)", () =
   assert.equal(items.filter((t) => t.kind === "serie" && t.platform === "netflix")[0].season, 1);
   assert.equal(items.filter((t) => t.kind === "film").length, 1);
 });
+
+test("dernière chance : un film vu plusieurs fois n'apparaît qu'une fois", () => {
+  const d = (n) => new Date(2026, 10, 26 + n).getTime();
+  const f = (id, until) => ({ id, platform: "netflix", kind: "film", title: "Bill Burr: I'm Sorry You Feel That Way", until, genres: [{ code: "cmy" }] });
+  const items = rowsFor([f("a", d(3)), f("b", d(2)), { ...f("c", d(2)), platform: "prime" }], now).flatMap((r) => r.items);
+  assert.equal(items.filter((t) => t.platform === "netflix").length, 1);
+  assert.equal(items.find((t) => t.platform === "netflix").until, d(2));
+  assert.equal(items.filter((t) => t.platform === "prime").length, 1);
+  assert.equal(items[0].seasons, undefined);
+});
