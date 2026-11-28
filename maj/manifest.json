@@ -1,6 +1,6 @@
 {
-  "version": "2.2.14",
+  "version": "2.2.15",
   "electron": "45.2.1+wvcus",
-  "sha256": "1cae5711783742df3e4f78fcc0c7865cb3572264041336f05fd7311a24dc889f",
-  "notes": "Toutes les tuiles (Continuer, Ma liste, Dernière chance…) ont la taille des tuiles des plateformes : 4 par rangée, et un titre long n'élargit plus sa tuile."
+  "sha256": "4d02d0266811e86008f57ba90bb1f2a9d6e4a7fc14a55b64a2f87927d2779421",
+  "notes": "Toutes les rangées (accueil et Dernière chance) ont les mêmes tuiles, façon Netflix : 6 par rangée sur grand écran, tailles uniformes."
 }
