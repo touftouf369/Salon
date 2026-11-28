@@ -312,11 +312,12 @@ td.r{text-align:right}
 .rail{gap:var(--gap);padding-inline:var(--g);scroll-padding-inline:var(--g)}
 .homerail>.rail{scroll-padding-inline:var(--g)}
 .homerail .lvarr{width:var(--g)}
-.rail>.card,.rail>.tile,.rail>.cw{width:auto;flex:0 0 calc((100% - 5*var(--gap))/6)}
-@media (max-width:1500px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 4*var(--gap))/5)}}
-@media (max-width:1100px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 3*var(--gap))/4)}}
-@media (max-width:800px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 2*var(--gap))/3)}}
-@media (max-width:520px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - var(--gap))/2.15)}}
+/* Toutes les tuiles ont la largeur des tuiles des plateformes : 4 par rangée (3, puis 2 sur petit écran).
+   min-width:0 : un titre long ne doit pas élargir sa tuile. */
+.rail>.card,.rail>.tile,.rail>.cw{width:auto;min-width:0;flex:0 0 calc((100% - 3*var(--gap))/4)}
+@media (max-width:1000px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 2*var(--gap))/3)}}
+@media (max-width:700px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - var(--gap))/2)}}
+@media (max-width:520px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - var(--gap))/1.6)}}
 .row h2{font-size:clamp(1.15rem,1.45vw,1.7rem)}
 .card .ct{font-size:clamp(1.05rem,1.2vw,1.4rem)}
 .card .cm{font-size:clamp(.8rem,.85vw,.95rem)}
@@ -324,7 +325,7 @@ td.r{text-align:right}
 .tile .l2{font-size:clamp(.76rem,.85vw,.95rem)}
 .tile .art .word{font-size:clamp(1.35rem,1.5vw,1.8rem)}
 .launcher{gap:var(--gap);padding:16px 18px 28px;margin:0 -18px}
-@media (min-width:601px){.launcher .ltile{flex:1 1 0;width:auto;min-width:170px;max-width:440px;height:clamp(116px,8.5vw,180px)}}
+@media (min-width:601px){.launcher .ltile{flex:1 1 0;width:auto;min-width:0;height:clamp(116px,8.5vw,180px)}}
 /* Dernière chance en pleine largeur, façon Netflix : marges latérales de 4 %, tuiles plus grandes,
    textes lisibles ; les flèches ‹ › occupent la marge. */
 .page:has(#leavingView:not([hidden])){max-width:none}
@@ -336,16 +337,17 @@ td.r{text-align:right}
 #leavingView .lvhead{padding-bottom:14px}
 #leavingView .lvrow h2{font-size:clamp(1.2rem,1.45vw,1.7rem);margin-bottom:0}
 #leavingView .lvtrack{gap:var(--lvgap);padding:clamp(16px,1.7vw,30px) var(--lvg);scroll-padding-inline:var(--lvg)}
-#leavingView .lvt{flex-basis:calc((100% - 5*var(--lvgap))/6)}
-@media (max-width:1500px){#leavingView .lvt{flex-basis:calc((100% - 4*var(--lvgap))/5)}}
-@media (max-width:1100px){#leavingView .lvt{flex-basis:calc((100% - 3*var(--lvgap))/4)}}
-@media (max-width:800px){#leavingView .lvt{flex-basis:calc((100% - 2*var(--lvgap))/3)}}
-@media (max-width:520px){#leavingView .lvt{flex-basis:calc((100% - var(--lvgap))/2.15)}}
+#leavingView{--lvgap:var(--gap)}
+#leavingView .lvfilters{padding-inline:0}
+#leavingView .lvt{min-width:0;flex-basis:calc((100% - 3*var(--lvgap))/4)}
+@media (max-width:1000px){#leavingView .lvt{flex-basis:calc((100% - 2*var(--lvgap))/3)}}
+@media (max-width:700px){#leavingView .lvt{flex-basis:calc((100% - var(--lvgap))/2)}}
+@media (max-width:520px){#leavingView .lvt{flex-basis:calc((100% - var(--lvgap))/1.6)}}
 #leavingView .lvt .nm{left:12px;right:12px;bottom:10px;font-size:clamp(.95rem,1.1vw,1.3rem);font-weight:700}
 #leavingView .lvt .w{font-size:clamp(1.1rem,1.4vw,1.6rem)}
 #leavingView .lvt .bd{top:9px;left:9px;font-size:clamp(.72rem,.8vw,.9rem);padding:3px 8px}
 #leavingView .lvt .pf{width:11px;height:11px;top:11px;right:11px}
-#leavingView .lvt:hover,#leavingView .lvt:focus-visible{transform:scale(1.22)}
+#leavingView .lvt:hover,#leavingView .lvt:focus-visible{transform:scale(1.12)}
 #leavingView .lvt .more{padding:10px 12px;gap:4px}
 #leavingView .lvt .more b{font-size:clamp(.85rem,.95vw,1.1rem)}
 #leavingView .lvt .more span,#leavingView .lvt .more p{font-size:clamp(.68rem,.72vw,.85rem)}

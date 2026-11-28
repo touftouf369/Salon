@@ -1,6 +1,6 @@
 {
-  "version": "2.2.13",
+  "version": "2.2.14",
   "electron": "45.2.1+wvcus",
-  "sha256": "b7562082da35566cf806e5d6603ea801c99ebe25895843051edd83887b5f13e2",
-  "notes": "Installer et redémarrer : le script de mise à jour est lancé par l'Explorateur Windows, pour ne plus être arrêté en même temps que Salon."
+  "sha256": "1cae5711783742df3e4f78fcc0c7865cb3572264041336f05fd7311a24dc889f",
+  "notes": "Toutes les tuiles (Continuer, Ma liste, Dernière chance…) ont la taille des tuiles des plateformes : 4 par rangée, et un titre long n'élargit plus sa tuile."
 }
