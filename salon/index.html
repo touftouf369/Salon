@@ -1888,10 +1888,10 @@ function lvTile(t){
   if(bg){ b.style.backgroundImage=`url("${bg.replace(/["\\]/g,"")}")`; const pr=new Image(); pr.onerror=()=>{ b.style.backgroundImage=""; b.classList.add("noimg"); b.prepend(el("div","w",t.title)); }; pr.src=bg; }
   else { b.classList.add("noimg"); b.style.background=`radial-gradient(90% 90% at 80% 10%,hsla(${hue(t.title)},55%,38%,.55),transparent 60%),#16161a`; b.append(el("div","w",t.title)); }
   const pf=el("span","pf"); pf.style.background=s.color; pf.title=s.name;
-  const name=t.kind==="serie"&&t.season?`${t.title} · S${t.season}`:t.title;
+  const ss=t.seasons||[], name=t.kind==="serie"&&ss.length>1?`${t.title} · ${ss.length} saisons`:t.kind==="serie"&&t.season?`${t.title} · S${t.season}`:t.title;
   b.append(el("span","bd"+(u.urgent?" urgent":""),u.text),pf,el("span","nm",name));
   const more=el("div","more");
-  const meta=[t.kind==="serie"?(t.season?`Saison ${t.season}`:"Série"):"Film",t.year,...(t.genres||[]).filter(g=>g.code!=="eur").slice(0,2).map(g=>g.name)].filter(Boolean).join(" · ");
+  const meta=[t.kind==="serie"?(ss.length>1?`Saisons ${ss.join(", ")}`:t.season?`Saison ${t.season}`:"Série"):"Film",t.year,...(t.genres||[]).filter(g=>g.code!=="eur").slice(0,2).map(g=>g.name)].filter(Boolean).join(" · ");
   more.append(el("b",null,name),el("span","u"+(u.urgent?"":" "),`${u.text} · ${s.name}`),el("span",null,meta));
   if(t.summary) more.append(el("p",null,t.summary));
   const acts=el("div","acts"); acts.append(el("u",null,t.mine?"Voir la fiche":"Regarder"));
