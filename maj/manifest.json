@@ -1,6 +1,6 @@
 {
   "version": "2.2.12",
   "electron": "45.2.1+wvcus",
-  "sha256": "ef6f0326149950cccbfdaa3e97fee97c087daed761c3fe51e962bde1698b3e08",
-  "notes": "Dernière chance relue toute seule au démarrage après une mise à jour, ou si Netflix ou CANAL+ n'avaient rien donné : plus besoin de cliquer sur Actualiser."
+  "sha256": "a479c7f7eeb2cf43bb32e96cd65a721c47869ad6ffbbf9e862152adc25e5dbf5",
+  "notes": "Accueil en pleine largeur comme Dernière chance (Ma liste, Continuer, tuiles des plateformes). Dernière chance relue toute seule au démarrage après une mise à jour."
 }

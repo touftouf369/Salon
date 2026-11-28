@@ -304,6 +304,27 @@ td.r{text-align:right}
 .homerail .lvarr{top:6px;bottom:12px;width:34px}
 .homerail>.rail{scroll-padding-inline:28px}
 @media (hover:none){.lvarr:not([hidden]){opacity:.85}}
+/* Accueil en pleine largeur, comme Dernière chance : marges de 4 %, tuiles des rangées
+   (Continuer, Prochaines sorties, Ce soir, Ma liste, Déjà vus) calées sur la largeur de l'écran. */
+:root{--g:clamp(16px,4vw,64px);--gap:clamp(8px,.6vw,14px)}
+.page{max-width:none}
+.hh,.pad,.row h2,.rowstatus,.filters{padding-inline:var(--g)}
+.rail{gap:var(--gap);padding-inline:var(--g);scroll-padding-inline:var(--g)}
+.homerail>.rail{scroll-padding-inline:var(--g)}
+.homerail .lvarr{width:var(--g)}
+.rail>.card,.rail>.tile,.rail>.cw{width:auto;flex:0 0 calc((100% - 5*var(--gap))/6)}
+@media (max-width:1500px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 4*var(--gap))/5)}}
+@media (max-width:1100px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 3*var(--gap))/4)}}
+@media (max-width:800px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - 2*var(--gap))/3)}}
+@media (max-width:520px){.rail>.card,.rail>.tile,.rail>.cw{flex-basis:calc((100% - var(--gap))/2.15)}}
+.row h2{font-size:clamp(1.15rem,1.45vw,1.7rem)}
+.card .ct{font-size:clamp(1.05rem,1.2vw,1.4rem)}
+.card .cm{font-size:clamp(.8rem,.85vw,.95rem)}
+.tile .l1{font-size:clamp(.85rem,1vw,1.1rem)}
+.tile .l2{font-size:clamp(.76rem,.85vw,.95rem)}
+.tile .art .word{font-size:clamp(1.35rem,1.5vw,1.8rem)}
+.launcher{gap:var(--gap);padding:16px 18px 28px;margin:0 -18px}
+@media (min-width:601px){.launcher .ltile{flex:1 1 0;width:auto;min-width:170px;max-width:440px;height:clamp(116px,8.5vw,180px)}}
 /* Dernière chance en pleine largeur, façon Netflix : marges latérales de 4 %, tuiles plus grandes,
    textes lisibles ; les flèches ‹ › occupent la marge. */
 .page:has(#leavingView:not([hidden])){max-width:none}
