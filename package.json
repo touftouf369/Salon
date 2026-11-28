@@ -1,7 +1,7 @@
 {
   "name": "salon-desktop",
   "productName": "Salon",
-  "version": "2.2.14",
+  "version": "2.2.15",
   "description": "Salon : ta liste de films et séries, avec Netflix, Disney+, Prime Video et myCANAL dans la même fenêtre.",
   "main": "main.js",
   "private": true,
