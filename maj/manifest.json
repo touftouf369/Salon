@@ -1,6 +1,6 @@
 {
   "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "e55172d8454b9b33a92198f61d512575d63be0dc1d450cc5dcf4e960ad529db0",
-  "notes": "Dernière chance : une seule tuile par série (saisons regroupées). Installer et redémarrer : Salon ne se ferme plus si le script de mise à jour ne démarre pas."
+  "sha256": "d53875e68a7a5376c3b28b4ef5b0d8e83c203606251c658ae53f72f603f4e12f",
+  "notes": "Salon s'ouvre en plein écran. Dernière chance : une seule tuile par série (saisons regroupées). Installer et redémarrer : Salon ne se ferme plus si le script de mise à jour ne démarre pas."
 }
