@@ -8,7 +8,7 @@ const components = electron.components; // présent seulement dans Electron cast
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const { SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
+const { PROFILE_PICK, SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
 const catalog = require("./catalog");
 const availability = require("./availability");
 const playback = require("./playback");
@@ -773,8 +773,15 @@ function scanPage(key, url) {
     const finish = () => { if (done) return; done = true; clearTimeout(t); try { w.destroy(); } catch {} resolve({ cards: [...cards.values()], rows, depart, cap }); };
     if (key === "netflix") w.webContents.on("dom-ready", () => w.webContents.executeJavaScript(NETFLIX_CAPTURE).catch(() => {}));
     const t = setTimeout(finish, 45000);
+    let picked = false;
     const step = async () => {
       if (done || w.isDestroyed()) return;
+      // CANAL+ : « Qui regarde ? » → premier profil, puis on recharge la page voulue
+      if (key === "canal" && !picked && await w.webContents.executeJavaScript(PROFILE_PICK).catch(() => false)) {
+        picked = true; diag.note(`dernière chance ${key} : profil choisi sur « Qui regarde ? »`);
+        setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(step, 2500)); w.loadURL(url).catch(finish); } }, 3000);
+        return;
+      }
       const c = await w.webContents.executeJavaScript(CARD_LINKS).catch(() => []);
       for (const x of c || []) { const f = ficheUrl(key, x.href); if (f && !cards.has(f)) cards.set(f, { url: f, title: x.title, img: x.img }); }
       const h = await w.webContents.executeJavaScript(HOME_SCAN).catch(() => null);
@@ -1055,9 +1062,15 @@ function readTitlePage(key, url, opts) {
     const finish = () => { if (done) return; done = true; clearTimeout(t1); try { w.destroy(); } catch {} resolve(best); };
     const t1 = setTimeout(finish, 25000);
     // Les pages se remplissent après le chargement : on relit plusieurs fois et on garde la plus riche
-    let n = 0;
+    let n = 0, picked = false;
     const look = async () => {
       if (done || w.isDestroyed()) return;
+      // CANAL+ : « Qui regarde ? » → premier profil, puis on recharge la fiche
+      if (key === "canal" && !picked && await w.webContents.executeJavaScript(PROFILE_PICK).catch(() => false)) {
+        picked = true;
+        setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(look, o.first)); w.loadURL(url).catch(finish); } }, 2500);
+        return;
+      }
       const r = await w.webContents.executeJavaScript(READ_PAGE).catch(() => null);
       if (r && (!best || r.txt.length > best.txt.length)) best = r;
       if (best && frdates.parse(best.txt).length) return finish();
