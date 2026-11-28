@@ -304,6 +304,32 @@ td.r{text-align:right}
 .homerail .lvarr{top:6px;bottom:12px;width:34px}
 .homerail>.rail{scroll-padding-inline:28px}
 @media (hover:none){.lvarr:not([hidden]){opacity:.85}}
+/* Dernière chance en pleine largeur, façon Netflix : marges latérales de 4 %, tuiles plus grandes,
+   textes lisibles ; les flèches ‹ › occupent la marge. */
+.page:has(#leavingView:not([hidden])){max-width:none}
+#leavingView{--lvg:clamp(16px,4vw,64px);--lvgap:clamp(6px,.5vw,10px)}
+#leavingView .lvhead,#leavingView .lvrow h2{padding-inline:var(--lvg)}
+#leavingView .lvhead p{font-size:clamp(.9rem,.95vw,1.05rem)}
+#leavingView .lvrow{margin-top:-14px}
+#leavingView .lvrow:first-child{margin-top:0}
+#leavingView .lvhead{padding-bottom:14px}
+#leavingView .lvrow h2{font-size:clamp(1.2rem,1.45vw,1.7rem);margin-bottom:0}
+#leavingView .lvtrack{gap:var(--lvgap);padding:clamp(16px,1.7vw,30px) var(--lvg);scroll-padding-inline:var(--lvg)}
+#leavingView .lvt{flex-basis:calc((100% - 5*var(--lvgap))/6)}
+@media (max-width:1500px){#leavingView .lvt{flex-basis:calc((100% - 4*var(--lvgap))/5)}}
+@media (max-width:1100px){#leavingView .lvt{flex-basis:calc((100% - 3*var(--lvgap))/4)}}
+@media (max-width:800px){#leavingView .lvt{flex-basis:calc((100% - 2*var(--lvgap))/3)}}
+@media (max-width:520px){#leavingView .lvt{flex-basis:calc((100% - var(--lvgap))/2.15)}}
+#leavingView .lvt .nm{left:12px;right:12px;bottom:10px;font-size:clamp(.95rem,1.1vw,1.3rem);font-weight:700}
+#leavingView .lvt .w{font-size:clamp(1.1rem,1.4vw,1.6rem)}
+#leavingView .lvt .bd{top:9px;left:9px;font-size:clamp(.72rem,.8vw,.9rem);padding:3px 8px}
+#leavingView .lvt .pf{width:11px;height:11px;top:11px;right:11px}
+#leavingView .lvt:hover,#leavingView .lvt:focus-visible{transform:scale(1.22)}
+#leavingView .lvt .more{padding:10px 12px;gap:4px}
+#leavingView .lvt .more b{font-size:clamp(.85rem,.95vw,1.1rem)}
+#leavingView .lvt .more span,#leavingView .lvt .more p{font-size:clamp(.68rem,.72vw,.85rem)}
+#leavingView .lvt .acts u{font-size:clamp(.68rem,.72vw,.85rem);padding:4px 9px}
+#leavingView .lvarr{top:clamp(16px,1.7vw,30px);bottom:clamp(16px,1.7vw,30px);width:var(--lvg)}
 @media (prefers-reduced-motion:reduce){.lvt{transition:none}.lvtrack{scroll-behavior:auto}}
 /* Version web : cloche et comptes (dans l'appli, ils sont dans la barre du haut) */
 .desktop .webonly{display:none}

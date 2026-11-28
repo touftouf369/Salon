@@ -1,5 +1,6 @@
 {
-  "version": "2.2.9",
+  "version": "2.2.10",
   "electron": "45.2.1+wvcus",
-  "sha256": "f6225346571c240f4f25bb9b9ff2f08e881269242125d640ed77f0b22b29c960"
+  "sha256": "27677ea7305454afca367df76d618c502bc071de0acf64506b9bcf5e99fd7985",
+  "notes": "Dernière chance en pleine largeur, façon Netflix (tuiles et textes plus grands, rangées resserrées). CANAL+ : la date de départ est lue sur la fiche affichée."
 }
