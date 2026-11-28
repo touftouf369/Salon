@@ -216,6 +216,7 @@ h2{font-size:1rem;margin:34px 0 10px}
   <label class="toggle" for="miniAds"><span>Mini-lecteur quand tu passes à autre chose pendant une pub<br><span class="note" style="margin:0">Autre onglet, autre appli ou Salon réduit : la pub continue dans une petite fenêtre au premier plan, en bas à droite. Une notification te prévient quand le programme reprend.</span></span><input type="checkbox" id="miniAds"></label>
 
   <h2>Mises à jour</h2>
+  <label class="toggle" for="autoUpdate"><span>Installer les mises à jour automatiquement<br><span class="note" style="margin:0">Salon les télécharge en arrière-plan et les installe au lancement suivant, en quelques secondes. Jamais pendant que tu regardes.</span></span><input type="checkbox" id="autoUpdate"></label>
   <p class="note" id="majText" style="margin:0" aria-live="polite"></p>
   <div class="sigrow"><button class="btn" id="majCheck" type="button">Vérifier maintenant</button><button class="btn primary" id="majInstall" type="button" hidden>Installer et redémarrer</button><button class="linkbtn" id="majTokBtn" type="button" hidden>Jeton d’accès GitHub</button></div>
   <form class="sigrow" id="majTokForm" hidden>
@@ -415,7 +416,7 @@ function render(){
   const am=(state&&state.adMuted)||[];
   $("adPill").hidden=!am.length; $("adText").textContent=am.length?`Pub ${am.join(", ")} : son coupé`:"";
   if(state&&document.activeElement!==$("muteAds")) $("muteAds").checked=state.muteAds!==false;
-  for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) if(state&&document.activeElement!==$(k)) $(k).checked=state[k]!==false;
+  for(const k of ["skipIntro","skipCredits","preferVO","autoStart","autoUpdate"]) if(state&&document.activeElement!==$(k)) $(k).checked=state[k]!==false;
   if(state&&document.activeElement!==$("miniAds")) $("miniAds").checked=state.miniAds!==false;
   if(state&&document.activeElement!==$("profileName")) $("profileName").value=state.profileName||"";
   const un=(state&&state.unread)||0;
@@ -441,7 +442,7 @@ $("accBtn").addEventListener("click",()=>{ guideOpen=false; salonShell.show("acc
 $("bannerSign").addEventListener("click",()=>salonShell.sign());
 $("bannerRestart").addEventListener("click",()=>salonShell.restart());
 $("muteAds").addEventListener("change",e=>salonShell.setPref("muteAds",e.target.checked));
-for(const k of ["skipIntro","skipCredits","preferVO","autoStart"]) $(k).addEventListener("change",e=>salonShell.setPref(k,e.target.checked));
+for(const k of ["skipIntro","skipCredits","preferVO","autoStart","autoUpdate"]) $(k).addEventListener("change",e=>salonShell.setPref(k,e.target.checked));
 $("profileName").addEventListener("change",e=>salonShell.setPrefText("profileName",e.target.value));
 $("miniAds").addEventListener("change",e=>salonShell.setPref("miniAds",e.target.checked));
 $("reportBtn").addEventListener("click",async()=>{

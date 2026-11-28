@@ -171,7 +171,7 @@ pages (CANAL+ : accueil, Cinéma, Séries ; Netflix : accueil, Films, Séries), 
 chaque fiche : CANAL+ la donne dans les données de la fiche (`availabilityEndDate`) ; Netflix : Salon lit
 d'abord la liste publique fr.flixboss.com/partant (une page, quelques secondes : titres, dates, genres,
 résumés) ; si elle ne répond pas, il fait la recherche « Dernière chance » dans Netflix avec ta session
-et lit « Disponible jusqu'au… » sur la fiche de chaque résultat. Salon fait cette lecture d'avance, en arrière-plan, une minute après son démarrage puis
+et lit « Disponible jusqu'au… » sur la fiche de chaque résultat. Salon fait cette lecture d'avance, en arrière-plan, dès son démarrage (et tout de suite après une mise à jour, ou si Netflix ou CANAL+ n'avaient rien donné) puis
 chaque jour : quand tu ouvres l'onglet, tout est prêt. Sinon les titres s'ajoutent au fur et à mesure
 (premiers titres en une minute environ) ; les dates lues sont gardées 7 jours (`%APPDATA%\\Salon\\fins-catalogue.json`). Replays d'émissions et sport exclus ; les
 épisodes sont rangés sous leur série.
@@ -223,6 +223,9 @@ empreinte SHA-256) et `salon-app.zip` (le dossier de l'appli). S'il y a plus ré
 vérifie l'empreinte et affiche **Installer et redémarrer** : Salon se ferme, `outils\MettreAJour.ps1`
 remplace le dossier de l'appli (`resources\app`) et relance Salon en quelques secondes (journal :
 `%LOCALAPPDATA%\Salon-mise-a-jour.log` ; en cas de souci, l'ancienne version est remise).
+Avec **Installer les mises à jour automatiquement** (Comptes → Mises à jour, activé par défaut), une
+version téléchargée s'installe toute seule au lancement suivant de Salon, avant l'ouverture de la fenêtre
+(jamais pendant une lecture, ni au lancement avec Windows).
 Salon.exe et sa signature castLabs ne changent pas : **pas besoin de re-signer**. Seule une version qui
 change Electron demande une réinstallation complète (bandeau **Télécharger**, puis signature, choix 2).
 
