@@ -233,21 +233,36 @@ const LOGIN_DOM = `(async () => {
   return st;
 })()`;
 
-// CANAL+ : écran « Qui regarde ? » dans une fenêtre cachée → on choisit le premier profil
-// (pas « Ajouter », « Gérer », « Modifier » ni un profil Enfants). Renvoie true si on a cliqué.
-const PROFILE_PICK = `(() => {
+// Écran de choix du profil (CANAL+ « Qui regarde ? », Netflix « Qui est-ce ? ») : on clique sur le
+// profil réglé dans Comptes (« Alex »…). Sans nom réglé et si fallbackFirst : le premier profil
+// (jamais « Ajouter », « Gérer », « Modifier » ni un profil Enfants). Renvoie true si on a cliqué.
+const PROFILE_GATE_RE = "qui regarde|qui est-ce|who.s watching|choisissez (un|votre) profil|choisir (un|votre) profil";
+function profilePick(name, fallbackFirst) {
+  return `(() => {
+  const want = ${JSON.stringify(String(name || "").trim())};
+  const fold = (t) => String(t || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/\\s+/g, " ").trim();
   const txt = document.body ? document.body.innerText.slice(0, 1500) : "";
-  if (!/qui regarde|choisissez (un|votre) profil|choisir (un|votre) profil/i.test(txt)) return false;
+  const gate = !!document.querySelector(".profile-gate-container, [data-uia=profile-gate], .list-profiles") || new RegExp(${JSON.stringify(PROFILE_GATE_RE)}, "i").test(txt);
+  if (!gate) return false;
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 20; };
-  const skip = /ajouter|g[ée]rer|modifier|cr[ée]er|enfants?|kids|jeunesse/i;
-  const cands = [...document.querySelectorAll("button,a,[role=button],li[tabindex],div[tabindex]")]
-    .filter((e) => seen(e) && e.querySelector("img,svg,picture,[style*='background']") && !skip.test(e.innerText || e.getAttribute("aria-label") || ""))
-    .filter((e) => (e.innerText || e.getAttribute("aria-label") || "").trim().length <= 40);
+  const clickable = "a,button,[role=button],[role=link],li[tabindex],div[tabindex]";
+  const label = (e) => fold(e.innerText || e.getAttribute("aria-label") || "");
+  if (want) {
+    const w = fold(want);
+    const hit = [...document.querySelectorAll(clickable + ",.profile-name,[data-uia*=profile-name],span,p")].filter(seen).find((e) => label(e) === w);
+    if (!hit) return false;
+    (hit.closest(clickable) || hit).click();
+    return true;
+  }
+  if (!${fallbackFirst ? "true" : "false"}) return false;
+  const skip = /ajouter|gerer|modifier|creer|enfants?|kids|jeunesse/;
+  const cands = [...document.querySelectorAll(clickable)].filter((e) => seen(e) && e.querySelector("img,svg,picture,[style*='background']") && !skip.test(label(e)) && label(e).length <= 40);
   const el = cands.find((e) => !cands.some((o) => o !== e && e.contains(o))) || cands[0];
   if (!el) return false;
   el.click();
   return true;
 })()`;
+}
 
 // Toutes les cartes de titres d'une page (CANAL+ : …/h/123_456 ; Netflix : /title/123 ou /watch/123)
 const CARD_LINKS = `(() => [...document.querySelectorAll("a[href]")].map((a) => {
@@ -342,4 +357,4 @@ const LIST_SCAN = `(() => {
   return { title: document.title, links: all.length, items: out.slice(0, 400), sample: (document.body ? document.body.innerText : "").slice(0, 600) };
 })()`;
 
-module.exports = { PROFILE_PICK, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, SERVICES, serviceFor, route, loginState, probeState, urlState, chromeUserAgent, NETFLIX_DRM_ERR, DRM_ERRORS };
+module.exports = { profilePick, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, SERVICES, serviceFor, route, loginState, probeState, urlState, chromeUserAgent, NETFLIX_DRM_ERR, DRM_ERRORS };
