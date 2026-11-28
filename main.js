@@ -8,7 +8,7 @@ const components = electron.components; // présent seulement dans Electron cast
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const { PROFILE_PICK, SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
+const { profilePick, SERVICES, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, route, loginState, probeState, urlState, chromeUserAgent, DRM_ERRORS } = require("./services");
 const catalog = require("./catalog");
 const availability = require("./availability");
 const playback = require("./playback");
@@ -136,6 +136,12 @@ function makeView(key) {
   };
   wc.on("did-navigate", seen);
   wc.on("did-navigate-in-page", seen);
+  if (key === "netflix" || key === "canal") {
+    // « Qui est-ce ? » / « Qui regarde ? » : on choisit tout seul le profil réglé dans Comptes
+    const pick = () => { if (!getPrefs().profileName) return; for (const ms of [1200, 3000, 6000]) setTimeout(() => { if (!wc.isDestroyed()) wc.executeJavaScript(profilePick(getPrefs().profileName, false)).catch(() => {}); }, ms); };
+    wc.on("did-finish-load", pick);
+    wc.on("did-navigate-in-page", pick);
+  }
   if (SERVICES[key] && SERVICES[key].probeDom) {
     // CANAL+ : quand tu navigues dans son onglet (connexion, déconnexion), on revérifie en arrière-plan
     let tt = null;
@@ -385,7 +391,7 @@ function sendStateNow() {
     icons: iconsMap(),
     muteAds: getPrefs().muteAds,
     miniAds: getPrefs().miniAds,
-    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart,
+    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, profileName: getPrefs().profileName,
     hidden: Object.keys(SERVICES).filter((k) => !subscribed(k)),
     couch,
     maj: majPublic(),
@@ -447,6 +453,7 @@ function autoSign() {
 const prefsFile = () => path.join(app.getPath("userData"), "reglages.json");
 let prefs = null;
 const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true };
+const TEXT_PREFS = { profileName: "" }; // réglages texte (Comptes)
 // Lancement à l'ouverture de la session Windows, réduit dans la barre des tâches (« --au-demarrage »)
 const AT_LOGIN = process.argv.includes("--au-demarrage");
 function applyAutoStart() {
@@ -458,7 +465,13 @@ function applyAutoStart() {
 const playerCfg = () => ({ skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO });
 // Passer l'intro, le générique, VO : installé dans le lecteur de la plateforme dès qu'une vidéo démarre
 function installPlayer(wc) { if (wc && !wc.isDestroyed()) wc.executeJavaScript(player.script(playerCfg())).catch(() => {}); }
-function getPrefs() { if (!prefs) { try { prefs = { ...PREF_DEFAULTS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")) }; } catch { prefs = { ...PREF_DEFAULTS }; } } return prefs; }
+function getPrefs() { if (!prefs) { try { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")) }; } catch { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS }; } } return prefs; }
+ipcMain.on("prefs:setText", (_e, k, v) => {
+  if (!(k in TEXT_PREFS)) return;
+  getPrefs()[k] = String(v || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40);
+  try { fs.writeFileSync(prefsFile(), JSON.stringify(prefs)); } catch {}
+  sendState();
+});
 ipcMain.on("prefs:set", (_e, k, v) => {
   if (!(k in PREF_DEFAULTS)) return;
   getPrefs()[k] = !!v;
@@ -776,8 +789,8 @@ function scanPage(key, url) {
     let picked = false;
     const step = async () => {
       if (done || w.isDestroyed()) return;
-      // CANAL+ : « Qui regarde ? » → premier profil, puis on recharge la page voulue
-      if (key === "canal" && !picked && await w.webContents.executeJavaScript(PROFILE_PICK).catch(() => false)) {
+      // « Qui regarde ? » → profil réglé dans Comptes (CANAL+ : sinon le premier), puis on recharge la page voulue
+      if ((key === "canal" || key === "netflix") && !picked && await w.webContents.executeJavaScript(profilePick(getPrefs().profileName, key === "canal")).catch(() => false)) {
         picked = true; diag.note(`dernière chance ${key} : profil choisi sur « Qui regarde ? »`);
         setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(step, 2500)); w.loadURL(url).catch(finish); } }, 3000);
         return;
@@ -1065,8 +1078,8 @@ function readTitlePage(key, url, opts) {
     let n = 0, picked = false;
     const look = async () => {
       if (done || w.isDestroyed()) return;
-      // CANAL+ : « Qui regarde ? » → premier profil, puis on recharge la fiche
-      if (key === "canal" && !picked && await w.webContents.executeJavaScript(PROFILE_PICK).catch(() => false)) {
+      // « Qui regarde ? » → profil réglé dans Comptes (CANAL+ : sinon le premier), puis on recharge la fiche
+      if ((key === "canal" || key === "netflix") && !picked && await w.webContents.executeJavaScript(profilePick(getPrefs().profileName, key === "canal")).catch(() => false)) {
         picked = true;
         setTimeout(() => { if (!done && !w.isDestroyed()) { w.webContents.once("did-finish-load", () => setTimeout(look, o.first)); w.loadURL(url).catch(finish); } }, 2500);
         return;

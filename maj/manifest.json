@@ -1,6 +1,6 @@
 {
   "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "1e32d2a2a871b8fdcc7cd52e57b4613a99a6434ab8f051804fe8f5d147fe5493",
-  "notes": "Salon s'ouvre en plein écran. Dernière chance : une seule tuile par série ; CANAL+ passe l'écran « Qui regarde ? » pour lire ses titres. Installer et redémarrer plus fiable."
+  "sha256": "b99aa2030a44192df02bfecf2072bdbbcb932b52e97e921ac5223d5aed167839",
+  "notes": "Plein écran au lancement. Profil choisi automatiquement sur Netflix et CANAL+ (Comptes → Profil). Dernière chance : une tuile par série, CANAL+ lu derrière « Qui regarde ? ». Mise à jour plus fiable."
 }
