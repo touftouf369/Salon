@@ -1,6 +1,6 @@
 {
-  "version": "2.2.15",
+  "version": "2.2.16",
   "electron": "45.2.1+wvcus",
-  "sha256": "4d02d0266811e86008f57ba90bb1f2a9d6e4a7fc14a55b64a2f87927d2779421",
-  "notes": "Toutes les rangées (accueil et Dernière chance) ont les mêmes tuiles, façon Netflix : 6 par rangée sur grand écran, tailles uniformes."
+  "sha256": "b9abbd40217302f216d2e7781e1e74f352ae32e9374b3ba7eb6d4a4bbe29ac2f",
+  "notes": "Dernière chance : plus de films en double (un titre vu plusieurs fois n'apparaît qu'une fois)."
 }
