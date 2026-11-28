@@ -1,6 +1,6 @@
 {
-  "version": "2.2.10",
+  "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "27677ea7305454afca367df76d618c502bc071de0acf64506b9bcf5e99fd7985",
-  "notes": "Dernière chance en pleine largeur, façon Netflix (tuiles et textes plus grands, rangées resserrées). CANAL+ : la date de départ est lue sur la fiche affichée."
+  "sha256": "b99aa2030a44192df02bfecf2072bdbbcb932b52e97e921ac5223d5aed167839",
+  "notes": "Plein écran au lancement. Profil choisi automatiquement sur Netflix et CANAL+ (Comptes → Profil). Dernière chance : une tuile par série, CANAL+ lu derrière « Qui regarde ? ». Mise à jour plus fiable."
 }

@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("salonShell", {
   restart: () => ipcRenderer.send("app:restart"),
   brandIcons: () => ipcRenderer.invoke("brand:icons"),
   setPref: (k, v) => ipcRenderer.send("prefs:set", String(k), !!v),
+  setPrefText: (k, v) => ipcRenderer.send("prefs:setText", String(k), String(v || "")),
   miniDock: (focus) => ipcRenderer.send("mini:dock", !!focus),
   report: () => ipcRenderer.invoke("diag:report"),
   notifToggle: (anchorRight) => ipcRenderer.send("notifs:toggle", Number(anchorRight)),
