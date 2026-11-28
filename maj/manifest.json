@@ -1,6 +1,6 @@
 {
   "version": "2.2.12",
   "electron": "45.2.1+wvcus",
-  "sha256": "a479c7f7eeb2cf43bb32e96cd65a721c47869ad6ffbbf9e862152adc25e5dbf5",
-  "notes": "Accueil en pleine largeur comme Dernière chance (Ma liste, Continuer, tuiles des plateformes). Dernière chance relue toute seule au démarrage après une mise à jour."
+  "sha256": "28433f03dbf58b5a09bb45515d4ff15bb3250ca46e80db159bf93ccdd2917e56",
+  "notes": "Accueil en pleine largeur. Dernière chance relue toute seule au démarrage. Mises à jour installées automatiquement au lancement suivant (Comptes → Mises à jour)."
 }
