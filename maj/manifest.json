@@ -1,6 +1,6 @@
 {
   "version": "2.2.11",
   "electron": "45.2.1+wvcus",
-  "sha256": "d53875e68a7a5376c3b28b4ef5b0d8e83c203606251c658ae53f72f603f4e12f",
-  "notes": "Salon s'ouvre en plein écran. Dernière chance : une seule tuile par série (saisons regroupées). Installer et redémarrer : Salon ne se ferme plus si le script de mise à jour ne démarre pas."
+  "sha256": "1e32d2a2a871b8fdcc7cd52e57b4613a99a6434ab8f051804fe8f5d147fe5493",
+  "notes": "Salon s'ouvre en plein écran. Dernière chance : une seule tuile par série ; CANAL+ passe l'écran « Qui regarde ? » pour lire ses titres. Installer et redémarrer plus fiable."
 }

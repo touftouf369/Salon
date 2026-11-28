@@ -215,6 +215,8 @@ const LOGIN_DOM = `(async () => {
   const OUT = /^(se connecter|s'identifier|s’identifier|me connecter|identifiez-vous)$/;
   const IN = /^(se d[ée]connecter|d[ée]connexion|changer de profil|g[ée]rer les profils|mon compte|mon profil)$/;
   const decide = () => {
+    // Écran de choix du profil (« Qui regarde ? ») : seul un compte connecté l'affiche
+    if (/qui regarde|choisissez (un|votre) profil|choisir (un|votre) profil/i.test(document.body ? document.body.innerText.slice(0, 1500) : "")) return "connected";
     const t = [...document.querySelectorAll("a,button,[role=menuitem]")].filter(seen).map((e) => (e.innerText || e.getAttribute("aria-label") || "").trim().toLowerCase());
     if (t.some((x) => IN.test(x))) return "connected";
     if (t.some((x) => OUT.test(x))) return "disconnected";
@@ -229,6 +231,22 @@ const LOGIN_DOM = `(async () => {
   st = decide();
   trig.click();
   return st;
+})()`;
+
+// CANAL+ : écran « Qui regarde ? » dans une fenêtre cachée → on choisit le premier profil
+// (pas « Ajouter », « Gérer », « Modifier » ni un profil Enfants). Renvoie true si on a cliqué.
+const PROFILE_PICK = `(() => {
+  const txt = document.body ? document.body.innerText.slice(0, 1500) : "";
+  if (!/qui regarde|choisissez (un|votre) profil|choisir (un|votre) profil/i.test(txt)) return false;
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 20; };
+  const skip = /ajouter|g[ée]rer|modifier|cr[ée]er|enfants?|kids|jeunesse/i;
+  const cands = [...document.querySelectorAll("button,a,[role=button],li[tabindex],div[tabindex]")]
+    .filter((e) => seen(e) && e.querySelector("img,svg,picture,[style*='background']") && !skip.test(e.innerText || e.getAttribute("aria-label") || ""))
+    .filter((e) => (e.innerText || e.getAttribute("aria-label") || "").trim().length <= 40);
+  const el = cands.find((e) => !cands.some((o) => o !== e && e.contains(o))) || cands[0];
+  if (!el) return false;
+  el.click();
+  return true;
 })()`;
 
 // Toutes les cartes de titres d'une page (CANAL+ : …/h/123_456 ; Netflix : /title/123 ou /watch/123)
@@ -324,4 +342,4 @@ const LIST_SCAN = `(() => {
   return { title: document.title, links: all.length, items: out.slice(0, 400), sample: (document.body ? document.body.innerText : "").slice(0, 600) };
 })()`;
 
-module.exports = { LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, SERVICES, serviceFor, route, loginState, probeState, urlState, chromeUserAgent, NETFLIX_DRM_ERR, DRM_ERRORS };
+module.exports = { PROFILE_PICK, LEAVING_LIST, LIST_SCAN, NETFLIX_CAPTURE, CARD_LINKS, CATALOG_PAGES, ficheUrl, LOGIN_DOM, HOME_SCAN, cssLogo, safeSvg, PAGE_LOGO, stylesheetLinks, SERVICES, serviceFor, route, loginState, probeState, urlState, chromeUserAgent, NETFLIX_DRM_ERR, DRM_ERRORS };
