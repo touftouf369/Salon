@@ -1,6 +1,6 @@
 {
-  "version": "2.2.20",
+  "version": "2.2.21",
   "electron": "45.2.1+wvcus",
-  "sha256": "ddcbff2cb8d3857267a248b7f0ab62be6a70907978a039970c313d594e1c2f24",
-  "notes": "Son : plus de vidéo muette après « Passer le récap » ou le passage automatique à l'épisode suivant (le lecteur relançait la vidéo sans le son)."
+  "sha256": "77da4a0a4735bc2bb80ead3ce400339c4e587b28006bb3ffe98b2a16ea279f28",
+  "notes": "Son : pendant toute la lecture, une vidéo remise en muet par le lecteur (épisode suivant, après une pub…) retrouve le son, sauf si c'est toi qui l'as coupé. Le rapport « Un problème ? » indique l'état du son."
 }

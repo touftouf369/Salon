@@ -467,7 +467,7 @@ function applyAutoStart() {
   if (/\\(Temp|Tmp)\\|\\Temporary Internet Files\\|\.zip\\/i.test(process.execPath)) { diag.note("démarrage avec Windows : Salon lancé depuis un dossier temporaire, pas d'inscription"); return; }
   try { app.setLoginItemSettings({ openAtLogin: !!getPrefs().autoStart, path: process.execPath, args: ["--au-demarrage"], name: "Salon" }); } catch (e) { diag.note(`démarrage avec Windows : ${e.message}`); }
 }
-const playerCfg = () => ({ skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO });
+const playerCfg = () => ({ skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, keepSound: true });
 // Passer l'intro, le générique, VO : installé dans le lecteur de la plateforme dès qu'une vidéo démarre
 function installPlayer(wc) { if (wc && !wc.isDestroyed()) wc.executeJavaScript(player.script(playerCfg())).catch(() => {}); }
 function getPrefs() { if (!prefs) { try { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS, ...JSON.parse(fs.readFileSync(prefsFile(), "utf8")) }; } catch { prefs = { ...PREF_DEFAULTS, ...TEXT_PREFS }; } } return prefs; }
@@ -709,7 +709,15 @@ ipcMain.handle("salon:tonight", async () => {
 
 /* ---------- Signaler un problème ---------- */
 ipcMain.handle("diag:report", async () => {
+  // État du son de chaque plateforme ouverte (Salon a-t-il coupé l'onglet ? la vidéo est-elle muette ?)
+  const son = {};
+  for (const k of Object.keys(SERVICES)) {
+    const v = views[k]; if (!v || v.webContents.isDestroyed()) continue;
+    const page = await v.webContents.executeJavaScript(`({ videos: [...document.querySelectorAll("video")].map((x) => ({ muet: x.muted, volume: Math.round(x.volume * 100) / 100, enPause: x.paused, duree: Math.round(x.duration || 0) })), sonRenduParSalon: window.__salonSonRendu || 0 })`).catch(() => null);
+    son[k] = { ongletCoupeParSalon: v.webContents.isAudioMuted(), pub: adMuted[k] === undefined ? null : String(adMuted[k]), ...(page || {}) };
+  }
   const data = diag.report({
+    son,
     version: app.getVersion(),
     electron: process.versions.electron, chrome: process.versions.chrome, systeme: `${process.platform} ${require("node:os").release()}`,
     comptes: accountsSnapshot(), signature: signatureState(), lectureProtegee: drm.status,

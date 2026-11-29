@@ -32,6 +32,21 @@ function script(cfg) {
   const INTRO_SEL = '[data-uia="player-skip-intro"],[data-uia="player-skip-recap"],[data-uia="player-skip-preplay"],.skip__button,.atvwebplayersdk-skipelement-button';
   const NEXT_SEL = '[data-uia="next-episode-seamless-button"],[data-testid="up-next-play-button"],.atvwebplayersdk-nextupcard-button';
   const done = new WeakSet();
+  // Son gardé pendant toute la lecture : une vidéo mise en muet ou à volume 0 retrouve le son,
+  // sauf si c'est toi qui viens d'agir (clic, touche, molette dans les 2 dernières secondes).
+  let lastUser = 0;
+  for (const ev of ["pointerdown", "keydown", "wheel"]) document.addEventListener(ev, (e) => { if (e.isTrusted) lastUser = Date.now(); }, true);
+  const vol = new WeakMap();
+  const guard = (v) => {
+    if (!(window.__salonCfg || {}).keepSound || !v || v.tagName !== "VIDEO") return;
+    if (!v.muted && v.volume > 0) { vol.set(v, v.volume); return; }
+    if (Date.now() - lastUser < 2000) return; // c'est toi
+    if (v.muted) v.muted = false;
+    if (v.volume === 0) v.volume = vol.get(v) || 1;
+    window.__salonSonRendu = (window.__salonSonRendu || 0) + 1;
+    console.debug("[Salon] son rendu (vidéo mise en muet par le lecteur)");
+  };
+  for (const ev of ["volumechange", "playing", "loadeddata"]) document.addEventListener(ev, (e) => guard(e.target), true);
   // Après un clic de Salon : si le lecteur a remis la vidéo en muet (alors qu'elle avait le son), on rend le son
   const keepSound = () => {
     const before = [...document.querySelectorAll("video")].map((v) => [v, v.muted]);
