@@ -1,6 +1,6 @@
 {
-  "version": "2.2.22",
+  "version": "2.2.23",
   "electron": "45.2.1+wvcus",
-  "sha256": "ba56de4f53b9c68e4e5f6059ec5015c58dfdf1c223aa01398fbad47830dcff03",
-  "notes": "Mises à jour plus rapides : Salon vérifie toutes les heures et quand tu reviens sur Salon, et voit une nouvelle version dès sa publication (plus de délai de 5 min). Comprend les corrections du son (2.2.18 à 2.2.21)."
+  "sha256": "97fb33932750dbb97c6d05b557d81f8c81bc3789c5286dbb57405a03ec73e4b4",
+  "notes": "Pubs : Salon ne coupe plus le son (ni n'ouvre le mini-lecteur) pendant les épisodes. Il faut désormais un compte à rebours de pub visible (« Pub · 0:15 ») pour considérer qu'une pub passe."
 }

@@ -493,20 +493,23 @@ ipcMain.on("prefs:set", (_e, k, v) => {
 const AD_CHECK = `(() => {
   const v = [...document.querySelectorAll("video")].find((x) => !x.paused && x.duration > 0);
   if (!v) return null;
-  // « AD » seul = audiodescription sur Disney+ et Prime Video : ce n'est pas une pub
-  const one = /^(pub|publicité|annonce|advertisement|sponsorisé)$/i;
-  const withTime = /^(pub|publicité|annonce|ad)\\s*[·:|\\-–]?\\s*\\d{1,2}:\\d{2}$/i;
-  // Repères de pub sur la barre de progression (Prime Video) : présents tout l'épisode, ce n'est pas une pub en cours
+  // Une vraie pub (Prime Video, Disney+) affiche un compte à rebours visible : « Pub · 0:15 »,
+  // « Publicité 1 sur 2 · 0:30 », « Annonce 0:20 ». Un mot ou une étiquette « publicité » seuls ne
+  // suffisent plus (repères sur la barre, conteneurs cachés, audiodescription « AD »…).
+  const WORD = /(^|[^a-zà-ÿ])(pub|publicit[ée]s?|annonces?|advertisement|ad)(?![a-zà-ÿ])/i;
+  const TIME = /\\b\\d{1,2}:\\d{2}\\b/;
   const onBar = (e) => !!e.closest('[role=slider],[role=progressbar],[class*=seek i],[class*=progress i],[class*=timeline i],[class*=scrub i],[class*=marker i],[class*=cue i]');
   const shown = (e) => { if (e.offsetParent === null) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width >= 16 && r.height >= 8 && cs.opacity !== "0" && cs.visibility !== "hidden"; };
   for (const e of document.querySelectorAll("span, div, p, b, strong, label")) {
-    if (e.childElementCount > 2) continue;
-    const t = (e.textContent || "").trim();
-    if (!t || t.length > 24) continue;
-    if ((one.test(t) || withTime.test(t)) && shown(e) && !onBar(e)) return t; // le texte vu (pour le rapport)
+    if (e.childElementCount > 4) continue;
+    const t = (e.innerText || "").replace(/\\s+/g, " ").trim();
+    if (!t || t.length > 40 || !WORD.test(t) || /^ad$/i.test(t)) continue;
+    // le mot « pub » et un compte à rebours, dans le même petit bloc (lui ou son parent)
+    const box = TIME.test(t) ? t : (e.parentElement && (e.parentElement.innerText || "").replace(/\\s+/g, " ").trim()) || "";
+    if (box.length > 60 || !TIME.test(box)) continue;
+    if (shown(e) && !onBar(e)) return box.slice(0, 40); // le texte vu (pour le rapport)
   }
-  const lab = [...document.querySelectorAll('[aria-label*="publicité" i], [aria-label*="advertisement" i], [data-testid*="ad-badge" i], [class*="ad-badge" i], [class*="AdBadge"]')].find((e) => shown(e) && !onBar(e));
-  return lab ? (lab.getAttribute("aria-label") || lab.className || "badge").toString().slice(0, 40) : false;
+  return false;
 })()`;
 const adMuted = {}; // clé → true quand Salon a coupé le son
 const AD_KEYS = new Set(["disney", "prime"]);
