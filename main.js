@@ -1455,7 +1455,7 @@ function couchKeys(wc) {
 
 /* ---------- Mises à jour (GitHub) ---------- */
 // Le dépôt est noté dans package.json (salonMaj.depot). Salon regarde la dernière
-// version publiée au démarrage puis toutes les 6 h, la télécharge, vérifie son empreinte
+// version publiée au démarrage puis toutes les heures, la télécharge, vérifie son empreinte
 // et propose « Installer et redémarrer ». Seul le dossier de l'appli est remplacé :
 // Salon.exe et sa signature castLabs restent tels quels.
 const majDir = () => path.join(app.getPath("userData"), "maj");
@@ -1482,6 +1482,8 @@ function majBanner() {
   else if (mine) banner = null;
   layout();
 }
+// Quand tu ramènes Salon à l'écran : nouvelle vérification si la dernière a plus de 30 min
+function majOnFocus() { if (!maj.at || Date.now() - maj.at > 30 * 60e3) checkMaj(false); }
 function checkMaj(manual) {
   if (majJob) return majJob;
   const repo = majRepo();
@@ -1492,7 +1494,9 @@ function checkMaj(manual) {
     const get = (name) => majToken()
       ? ghFetch(`https://api.github.com/repos/${repo}/contents/maj/${name}?ref=main`, "application/vnd.github.raw")
       : ghFetch(`https://raw.githubusercontent.com/${repo}/main/maj/${name}?t=${Date.now()}`, "*/*");
-    const m = await (await get("manifest.json")).json();
+    // La fiche de version par l'API (pas de cache de 5 min comme raw.githubusercontent.com), sinon en secours
+    const m = await (majToken() ? get("manifest.json")
+      : ghFetch(`https://api.github.com/repos/${repo}/contents/maj/manifest.json?ref=main`, "application/vnd.github.raw").catch(() => get("manifest.json"))).then((r) => r.json());
     const r = update.readManifest(m, app.getVersion(), process.versions.electron, `https://github.com/${repo}`);
     if (r.state !== "available") return setMaj(r);
     const ready = path.join(majDir(), `salon-app-${r.version}.zip`);
@@ -1607,7 +1611,7 @@ async function start() {
   win.on("resize", () => { layout(); closeNotifs(); });
   win.on("minimize", () => setTimeout(leaveDuringAd, 50));
   win.on("blur", () => setTimeout(leaveDuringAd, 300));
-  win.on("focus", () => win.flashFrame(false));
+  win.on("focus", () => { win.flashFrame(false); majOnFocus(); });
   win.on("leave-full-screen", () => { fullscreenKey = null; layout(); if (couch) setCouch(false); });
   couchKeys(win.webContents);
   win.webContents.setWindowOpenHandler(({ url }) => { openLink(url); return { action: "deny" }; });
@@ -1633,7 +1637,7 @@ app.whenReady().then(async () => {
   setTimeout(() => checkMaj(false), 20000);
   applyAutoStart();
   // Dernière chance prête d'avance : lecture en arrière-plan dès le démarrage (quelques secondes, le temps
-  // que l'accueil s'affiche), puis toutes les 6 h si la dernière lecture a plus de 20 h. Relue aussi tout
+  // que l'accueil s'affiche), puis toutes les heures si la dernière lecture a plus de 20 h. Relue aussi tout
   // de suite après une mise à jour de Salon, et si Netflix ou CANAL+ n'avaient rien donné (lecture de plus de 2 h).
   const preloadLeaving = () => {
     try {
@@ -1646,7 +1650,7 @@ app.whenReady().then(async () => {
   };
   setTimeout(preloadLeaving, AT_LOGIN ? 1000 : 4000);
   setInterval(preloadLeaving, 6 * 3600e3);
-  setInterval(() => checkMaj(false), 6 * 3600e3);
+  setInterval(() => checkMaj(false), 3600e3); // toutes les heures
   if (components) {
     try {
       await components.whenReady();

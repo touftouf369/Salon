@@ -466,7 +466,7 @@ function renderMaj(m){
   const when=m.at?` (vérifié à ${new Date(m.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})})`:"";
   const t={
     off:`Version ${m.current}. Les mises à jour automatiques ne sont pas encore reliées à un dépôt GitHub.`,
-    idle:`Version ${m.current}. Salon vérifie les mises à jour au démarrage puis toutes les 6 h.`,
+    idle:`Version ${m.current}. Salon vérifie les mises à jour au démarrage, puis toutes les heures et quand tu reviens sur Salon.`,
     checking:`Version ${m.current}. Recherche d’une mise à jour…`,
     uptodate:`Version ${m.current} : Salon est à jour${when}.`,
     downloading:`Téléchargement de Salon ${m.version}…`,

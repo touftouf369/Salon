@@ -219,7 +219,7 @@ pause) : le reste du temps, elles restent à Spotify ou à ton lecteur habituel.
 
 ## Mises à jour automatiques
 
-Salon regarde au démarrage puis toutes les 6 h le dossier `maj/` de son dépôt GitHub
+Salon regarde au démarrage, puis toutes les heures et quand tu reviens sur Salon, le dossier `maj/` de son dépôt GitHub
 (`salonMaj.depot` dans `package.json`, ici `touftouf369/salon`) : `manifest.json` (version, Electron,
 empreinte SHA-256) et `salon-app.zip` (le dossier de l'appli). S'il y a plus récent, il le télécharge,
 vérifie l'empreinte et affiche **Installer et redémarrer** : Salon se ferme, `outils\MettreAJour.ps1`
