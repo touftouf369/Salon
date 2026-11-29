@@ -1,6 +1,6 @@
 {
-  "version": "2.2.16",
+  "version": "2.2.17",
   "electron": "45.2.1+wvcus",
-  "sha256": "b9abbd40217302f216d2e7781e1e74f352ae32e9374b3ba7eb6d4a4bbe29ac2f",
-  "notes": "Dernière chance : plus de films en double (un titre vu plusieurs fois n'apparaît qu'une fois)."
+  "sha256": "e141dc1558bc5b02311a56252bb864045a99198f8cdca35472eeee8e196a690b",
+  "notes": "Son : Salon ne prend plus le badge d'audiodescription « AD » pour une pub (le son était coupé à tort pendant les épisodes sur Prime Video et Disney+). Si le son est coupé par erreur, un clic sur la pastille « son coupé » le rend ; et il revient de lui-même après 4 minutes."
 }

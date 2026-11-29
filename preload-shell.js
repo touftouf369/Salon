@@ -25,5 +25,6 @@ contextBridge.exposeInMainWorld("salonShell", {
   majInstall: () => ipcRenderer.send("maj:install"),
   majRelease: () => ipcRenderer.send("maj:release"),
   majToken: (t) => ipcRenderer.invoke("maj:token", String(t || "")),
+  unmuteAds: () => ipcRenderer.send("ads:unmute"),
   onState: (fn) => ipcRenderer.on("state", (_e, s) => fn(s)),
 });

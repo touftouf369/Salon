@@ -396,7 +396,7 @@ function sendStateNow() {
     couch,
     maj: majPublic(),
     floating: Object.keys(floating),
-    adMuted: Object.keys(adMuted).map((k) => SERVICES[k].name),
+    adMuted: adMutedNow().map((k) => SERVICES[k].name),
     notifOpen: !!notifView,
     banner,
   });
@@ -488,20 +488,24 @@ ipcMain.on("prefs:set", (_e, k, v) => {
 const AD_CHECK = `(() => {
   const v = [...document.querySelectorAll("video")].find((x) => !x.paused && x.duration > 0);
   if (!v) return null;
-  const one = /^(pub|publicité|annonce|ad|ads|advertisement|sponsorisé)$/i;
+  // « AD » seul = audiodescription sur Disney+ et Prime Video : ce n'est pas une pub
+  const one = /^(pub|publicité|annonce|advertisement|sponsorisé)$/i;
   const withTime = /^(pub|publicité|annonce|ad)\\s*[·:|\\-–]?\\s*\\d{1,2}:\\d{2}$/i;
   for (const e of document.querySelectorAll("span, div, p, b, strong, label")) {
     if (e.childElementCount > 2) continue;
     const t = (e.textContent || "").trim();
     if (!t || t.length > 24) continue;
-    if ((one.test(t) || withTime.test(t)) && e.offsetParent !== null) return true;
+    if ((one.test(t) || withTime.test(t)) && e.offsetParent !== null) return t; // le texte vu (pour le rapport)
   }
   const lab = document.querySelector('[aria-label*="publicité" i], [aria-label*="advertisement" i], [data-testid*="ad-badge" i], [class*="ad-badge" i], [class*="AdBadge"]');
-  return !!(lab && lab.offsetParent !== null);
+  return lab && lab.offsetParent !== null ? (lab.getAttribute("aria-label") || lab.className || "badge").toString().slice(0, 40) : false;
 })()`;
 const adMuted = {}; // clé → true quand Salon a coupé le son
 const AD_KEYS = new Set(["disney", "prime"]);
 function unmuteAd(key) { const v = views[key]; if (v && !v.webContents.isDestroyed()) v.webContents.setAudioMuted(false); delete adMuted[key]; sendState(); }
+const adMutedNow = () => Object.keys(adMuted).filter((k) => typeof adMuted[k] === "number");
+// Clic sur « son coupé » : Salon s'est trompé, on rend le son et on ne recoupe pas tant que ce signal reste affiché
+ipcMain.on("ads:unmute", () => { for (const k of adMutedNow()) { diag.note(`${k} : son rendu par toi (fausse alerte pub)`); unmuteAd(k); adMuted[k] = "ignoré"; } sendState(); });
 const adActive = {}; // clé → nombre de vérifications sans pub depuis la dernière pub vue
 function watchAds(key, wc) {
   if (!AD_KEYS.has(key)) return;
@@ -510,10 +514,12 @@ function watchAds(key, wc) {
     const p = getPrefs();
     if (!p.muteAds && !p.miniAds && !adActive[key]) return;
     const ad = await wc.executeJavaScript(AD_CHECK).catch(() => null);
-    if (ad === true) {
+    if (ad && ad !== null) {
       if (!(key in adActive)) diag.note(`${key} : pub`);
       adActive[key] = 0;
-      if (p.muteAds && !adMuted[key] && !wc.isAudioMuted()) { wc.setAudioMuted(true); adMuted[key] = true; diag.note(`${key} : pub, son coupé`); sendState(); }
+      if (p.muteAds && !adMuted[key] && !wc.isAudioMuted()) { wc.setAudioMuted(true); adMuted[key] = Date.now(); diag.note(`${key} : pub (« ${diag.cleanText(String(ad), 40)} »), son coupé`); sendState(); }
+      // Sécurité : une coupure pub ne dure pas plus de 4 min ; au-delà, c'est une fausse alerte
+      else if (typeof adMuted[key] === "number" && Date.now() - adMuted[key] > 4 * 60e3) { diag.note(`${key} : son rendu après 4 min (fausse alerte : « ${diag.cleanText(String(ad), 40)} »)`); unmuteAd(key); adMuted[key] = "ignoré"; }
       if (p.miniAds && !floating[key] && userAway(key)) popOut(key);
     } else if (key in adActive) {
       // Fin de pub : deux vérifications de suite sans badge (évite les clignotements)
