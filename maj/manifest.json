@@ -1,6 +1,6 @@
 {
-  "version": "2.2.23",
+  "version": "2.2.24",
   "electron": "45.2.1+wvcus",
-  "sha256": "97fb33932750dbb97c6d05b557d81f8c81bc3789c5286dbb57405a03ec73e4b4",
-  "notes": "Pubs : Salon ne coupe plus le son (ni n'ouvre le mini-lecteur) pendant les épisodes. Il faut désormais un compte à rebours de pub visible (« Pub · 0:15 ») pour considérer qu'une pub passe."
+  "sha256": "ab8c7c766bb49d1bc22b424251e844ad7cc4634e84562c7d5fe59f97884acc7b",
+  "notes": "Pubs : plus aucun clic nécessaire. Si Salon se trompe (texte « pub » figé, sans vrai décompte), il rend le son et remet la vidéo en grand tout seul au bout de 15 s ; à la fin d'une vraie pub aussi."
 }

@@ -518,14 +518,29 @@ const adMutedNow = () => Object.keys(adMuted).filter((k) => typeof adMuted[k] ==
 // Clic sur « son coupé » : Salon s'est trompé, on rend le son et on ne recoupe pas tant que ce signal reste affiché
 ipcMain.on("ads:unmute", () => { for (const k of adMutedNow()) { diag.note(`${k} : son rendu par toi (fausse alerte pub)`); unmuteAd(k); adMuted[k] = "ignoré"; } sendState(); });
 const adActive = {}; // clé → nombre de vérifications sans pub depuis la dernière pub vue
+const adSeen = {}, adIgnored = {}; // dernier texte de pub vu (et depuis quand) ; texte reconnu comme fausse alerte
 function watchAds(key, wc) {
   if (!AD_KEYS.has(key)) return;
   const timer = setInterval(async () => {
     if (wc.isDestroyed()) return clearInterval(timer);
     const p = getPrefs();
     if (!p.muteAds && !p.miniAds && !adActive[key]) return;
-    const ad = await wc.executeJavaScript(AD_CHECK).catch(() => null);
-    if (ad && ad !== null) {
+    let ad = await wc.executeJavaScript(AD_CHECK).catch(() => null);
+    // Fausse alerte, réglée toute seule : une vraie pub décompte chaque seconde. Un texte « pub » figé
+    // plus de 15 s n'en est pas une : son rendu, vidéo remise en grand, et ce texte est ignoré ensuite.
+    if (ad) {
+      const seen = adSeen[key];
+      if (adIgnored[key] === ad) ad = false;
+      else if (!seen || seen.text !== ad) adSeen[key] = { text: ad, since: Date.now() };
+      else if (Date.now() - seen.since > 15000) {
+        diag.note(`${key} : fausse alerte pub (« ${diag.cleanText(String(ad), 40)} » figé), son rendu automatiquement`);
+        adIgnored[key] = ad; delete adSeen[key]; ad = false;
+        if (adMuted[key]) unmuteAd(key);
+        delete adActive[key];
+        if (floating[key]) dock(key, { notify: false });
+      }
+    } else delete adSeen[key];
+    if (ad) {
       if (!(key in adActive)) diag.note(`${key} : pub`);
       adActive[key] = 0;
       if (p.muteAds && !adMuted[key] && !wc.isAudioMuted()) { wc.setAudioMuted(true); adMuted[key] = Date.now(); diag.note(`${key} : pub (« ${diag.cleanText(String(ad), 40)} »), son coupé`); sendState(); }
