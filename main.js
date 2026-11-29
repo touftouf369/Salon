@@ -4,6 +4,9 @@ const electron = require("electron");
 const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, net, screen, Notification, globalShortcut, safeStorage } = electron;
 // Touches multimédia : Salon les gère lui-même (voir watchMedia), sans le traitement de Chromium.
 app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling");
+// Lecture avec le son même après un clic fait par Salon (passer le récap, épisode suivant) : sinon
+// Chromium impose un « geste » de l'utilisateur et les lecteurs relancent la vidéo en muet.
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 const components = electron.components; // présent seulement dans Electron castLabs (lecture protégée)
 const path = require("node:path");
 const fs = require("node:fs");
@@ -107,6 +110,7 @@ function makeView(key) {
       contextIsolation: true,
       sandbox: true,
       preload: path.join(__dirname, isSalon ? "preload-salon.js" : "preload-platform.js"),
+      autoplayPolicy: "no-user-gesture-required",
     },
   });
   view.setBackgroundColor("#000000");

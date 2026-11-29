@@ -32,6 +32,12 @@ function script(cfg) {
   const INTRO_SEL = '[data-uia="player-skip-intro"],[data-uia="player-skip-recap"],[data-uia="player-skip-preplay"],.skip__button,.atvwebplayersdk-skipelement-button';
   const NEXT_SEL = '[data-uia="next-episode-seamless-button"],[data-testid="up-next-play-button"],.atvwebplayersdk-nextupcard-button';
   const done = new WeakSet();
+  // Après un clic de Salon : si le lecteur a remis la vidéo en muet (alors qu'elle avait le son), on rend le son
+  const keepSound = () => {
+    const before = [...document.querySelectorAll("video")].map((v) => [v, v.muted]);
+    const fix = () => { for (const v of document.querySelectorAll("video")) { const b = before.find((x) => x[0] === v); if (v.muted && (!b || !b[1])) { v.muted = false; console.debug("[Salon] son rendu après le clic"); } } };
+    setTimeout(fix, 800); setTimeout(fix, 2500);
+  };
   const visible = (b) => b && b.offsetParent !== null && b.getClientRects().length > 0;
   const label = (b) => (b.getAttribute("aria-label") || "") + " " + (b.innerText || "");
   let voFor = "";
@@ -40,10 +46,10 @@ function script(cfg) {
     if (!document.querySelector("video")) return;
     if (cfg.skipIntro) {
       const cands = [...document.querySelectorAll(INTRO_SEL)].concat([...document.querySelectorAll("button,[role=button]")].filter((b) => isIntroButton(label(b))));
-      for (const b of cands) if (!done.has(b) && visible(b) && !AD_RE.test(fold(label(b)))) { done.add(b); b.click(); console.debug("[Salon] intro passée"); }
+      for (const b of cands) if (!done.has(b) && visible(b) && !AD_RE.test(fold(label(b)))) { done.add(b); keepSound(); b.click(); console.debug("[Salon] intro passée"); }
     }
     if (cfg.skipCredits) {
-      for (const b of document.querySelectorAll(NEXT_SEL)) if (!done.has(b) && visible(b) && !AD_RE.test(fold(label(b)))) { done.add(b); b.click(); console.debug("[Salon] générique passé"); }
+      for (const b of document.querySelectorAll(NEXT_SEL)) if (!done.has(b) && visible(b) && !AD_RE.test(fold(label(b)))) { done.add(b); keepSound(); b.click(); console.debug("[Salon] générique passé"); }
     }
     if (cfg.preferVO && location.hostname.endsWith("netflix.com") && voFor !== location.pathname) {
       try {

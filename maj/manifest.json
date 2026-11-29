@@ -1,6 +1,6 @@
 {
-  "version": "2.2.19",
+  "version": "2.2.20",
   "electron": "45.2.1+wvcus",
-  "sha256": "17c6f8130293f84125af0f72a2a142e28a9d57a90f24e2d23035da54da55808b",
-  "notes": "Plein écran automatique quand tu lances un film ou un épisode, sur toutes les plateformes (réglable dans Comptes → Lecture ; Échap pour en sortir)."
+  "sha256": "ddcbff2cb8d3857267a248b7f0ab62be6a70907978a039970c313d594e1c2f24",
+  "notes": "Son : plus de vidéo muette après « Passer le récap » ou le passage automatique à l'épisode suivant (le lecteur relançait la vidéo sans le son)."
 }
