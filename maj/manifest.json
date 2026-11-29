@@ -1,6 +1,6 @@
 {
-  "version": "2.2.18",
+  "version": "2.2.19",
   "electron": "45.2.1+wvcus",
-  "sha256": "6a012f251168261086ff64e6ee137cc3b22a47efae120f3032351b4b29b5f715",
-  "notes": "Son : Salon ne prend plus le petit repère de pub de la barre de progression de Prime Video pour une pub en cours (le son était coupé pendant tout l'épisode)."
+  "sha256": "17c6f8130293f84125af0f72a2a142e28a9d57a90f24e2d23035da54da55808b",
+  "notes": "Plein écran automatique quand tu lances un film ou un épisode, sur toutes les plateformes (réglable dans Comptes → Lecture ; Échap pour en sortir)."
 }

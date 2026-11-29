@@ -166,8 +166,9 @@ function makeView(key) {
     wc.on("did-navigate-in-page", watch);
   }
   wc.on("page-title-updated", sendState);
-  wc.on("enter-html-full-screen", () => { fullscreenKey = key; layout(); });
-  wc.on("leave-html-full-screen", () => { fullscreenKey = null; layout(); });
+  // Plein écran du lecteur = toute la fenêtre de Salon en plein écran Windows (barre des tâches masquée)
+  wc.on("enter-html-full-screen", () => { fullscreenKey = key; if (win && !win.isFullScreen()) { win.__fullByPlayer = true; win.setFullScreen(true); } layout(); });
+  wc.on("leave-html-full-screen", () => { fullscreenKey = null; if (win && win.__fullByPlayer && !couch) win.setFullScreen(false); if (win) win.__fullByPlayer = false; layout(); });
 
   if (SERVICES[key]) { watchPlayback(key, wc); watchAds(key, wc); watchMedia(key, wc); }
   couchKeys(wc);
@@ -391,7 +392,7 @@ function sendStateNow() {
     icons: iconsMap(),
     muteAds: getPrefs().muteAds,
     miniAds: getPrefs().miniAds,
-    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, autoUpdate: getPrefs().autoUpdate, profileName: getPrefs().profileName,
+    skipIntro: getPrefs().skipIntro, skipCredits: getPrefs().skipCredits, preferVO: getPrefs().preferVO, autoStart: getPrefs().autoStart, autoFull: getPrefs().autoFull, autoUpdate: getPrefs().autoUpdate, profileName: getPrefs().profileName,
     hidden: Object.keys(SERVICES).filter((k) => !subscribed(k)),
     couch,
     maj: majPublic(),
@@ -452,7 +453,7 @@ function autoSign() {
 /* ---------- Réglages ---------- */
 const prefsFile = () => path.join(app.getPath("userData"), "reglages.json");
 let prefs = null;
-const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true, autoUpdate: true };
+const PREF_DEFAULTS = { muteAds: true, miniAds: true, skipIntro: true, skipCredits: true, preferVO: true, autoStart: true, autoUpdate: true, autoFull: true };
 const TEXT_PREFS = { profileName: "" }; // réglages texte (Comptes)
 // Lancement à l'ouverture de la session Windows, réduit dans la barre des tâches (« --au-demarrage »)
 const AT_LOGIN = process.argv.includes("--au-demarrage");
@@ -1366,8 +1367,33 @@ function mediaKeys(on) {
     try { if (on) globalShortcut.register(k, () => mediaCommand(map[k])); else globalShortcut.unregister(k); } catch {}
   }
 }
+// Plein écran automatique au lancement d'un film ou d'un épisode (toutes les plateformes) :
+// une vidéo de plus de 5 min (pas une bande-annonce d'accueil), en lecture et affichée en grand.
+// Une fois par vidéo : si tu sors du plein écran (Échap), Salon n'y revient pas.
+const FULL_CHECK = `(() => {
+  if (document.fullscreenElement) return "deja";
+  const v = [...document.querySelectorAll("video")].find((x) => !x.paused && x.readyState > 1);
+  if (!v) return null;
+  const r = v.getBoundingClientRect();
+  if (r.width * r.height < innerWidth * innerHeight * 0.5) return null;
+  if (!(v.duration > 300)) return null;
+  return location.pathname;
+})()`;
+const fullDone = {}; // clé → adresse de la vidéo déjà passée en plein écran
+function autoFullscreen(key, wc, tries = 0) {
+  if (!getPrefs().autoFull || floating[key] || wc.isDestroyed() || key !== active) return;
+  wc.executeJavaScript(FULL_CHECK).then((r) => {
+    if (r === "deja") return;
+    if (!r) { if (tries < 6) setTimeout(() => autoFullscreen(key, wc, tries + 1), 2000); return; }
+    if (fullDone[key] === r) return;
+    fullDone[key] = r;
+    // Demande faite « comme un clic » (geste utilisateur), sinon le navigateur la refuse
+    wc.executeJavaScript("document.documentElement.requestFullscreen().then(() => true, () => false)", true)
+      .then((ok) => diag.note(`${key} : plein écran automatique ${ok ? "" : "refusé"}`)).catch(() => {});
+  }).catch(() => {});
+}
 function watchMedia(key, wc) {
-  wc.on("media-started-playing", () => { mediaKey = key; mediaKeys(true); installPlayer(wc); });
+  wc.on("media-started-playing", () => { mediaKey = key; mediaKeys(true); installPlayer(wc); setTimeout(() => autoFullscreen(key, wc), 1500); });
   wc.on("media-paused", () => { if (mediaKey === key) { clearTimeout(mediaOffTimer); mediaOffTimer = setTimeout(() => mediaKeys(false), 30 * 60e3); } });
   wc.on("destroyed", () => { if (mediaKey === key) { mediaKey = null; mediaKeys(false); } });
 }

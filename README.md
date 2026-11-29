@@ -179,6 +179,8 @@ chaque jour : quand tu ouvres l'onglet, tout est prêt. Sinon les titres s'ajout
 ## Lecture : intro, générique, VO
 
 Dans Comptes → **Lecture** (activés par défaut) :
+- **Plein écran au lancement** d'un film ou d'un épisode, sur toutes les plateformes (pas pour les
+  bandes-annonces des pages d'accueil ; Échap pour en sortir, Salon n'y revient pas pour cette vidéo).
 - **Passer l'intro et le résumé** : Salon clique sur « Passer l'intro » / « Passer le récap » quand la
   plateforme les affiche (Netflix, Disney+, Prime Video ; jamais sur une pub).
 - **Passer le générique de fin** : lance l'épisode suivant dès que la plateforme le propose.
