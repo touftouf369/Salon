@@ -46,3 +46,23 @@ test("rangée « Reprendre » d'une plateforme", () => {
   assert.strictEqual(items[1].title, "The Boys");
   assert.strictEqual(items[0].url, "https://www.primevideo.com/detail/0HAQ");
 });
+
+test("Prime : titre et « S2 ép. 3 » lus dans le lecteur, image de la fiche", () => {
+  const info = p.interpretPlaying("prime", { url: "https://www.primevideo.com/detail/0ABC/ref=atv_dp", docTitle: "Prime Video", meta: null, art: null,
+    near: ["Fallout", "S2 ép. 3 Le Taureau", "Prime Video"], pos: 600, dur: 3600 });
+  assert.strictEqual(info.title, "Fallout");
+  assert.strictEqual(info.season, 2);
+  assert.strictEqual(info.episode, 3);
+  assert.strictEqual(info.episodeTitle, "Le Taureau");
+  assert.strictEqual(p.artPage("prime", info.url), "https://www.primevideo.com/detail/0ABC");
+  assert.strictEqual(p.artPage("netflix", "https://www.netflix.com/watch/81234?t=1"), "https://www.netflix.com/title/81234");
+  assert.strictEqual(p.ogImage(`<meta content="https://m.media-amazon.com/i.jpg" property="og:image">`), "https://m.media-amazon.com/i.jpg");
+  assert.strictEqual(p.ogImage(`<meta property="og:image" content="http://x/i.jpg">`), null);
+});
+
+test("libellés des tuiles sans badges ni temps restant", () => {
+  const items = p.interpretRow("disney", { items: [{ href: "https://www.disneyplus.com/fr-fr/browse/entity-1", label: "Badge Nouveau film Le Rêve Américain Il reste 1 h 20 min", img: null, progress: 0.2, text: "" }] });
+  assert.strictEqual(items[0].title, "Le Rêve Américain");
+  assert.strictEqual(p.cleanBadges("Nouvelle Star"), "Nouvelle Star");
+  assert.strictEqual(p.cleanBadges("New Girl"), "New Girl");
+});

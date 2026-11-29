@@ -1,6 +1,6 @@
 {
-  "version": "2.2.24",
+  "version": "2.2.25",
   "electron": "45.2.1+wvcus",
-  "sha256": "ab8c7c766bb49d1bc22b424251e844ad7cc4634e84562c7d5fe59f97884acc7b",
-  "notes": "Pubs : plus aucun clic nécessaire. Si Salon se trompe (texte « pub » figé, sans vrai décompte), il rend le son et remet la vidéo en grand tout seul au bout de 15 s ; à la fin d'une vraie pub aussi."
+  "sha256": "cc57842e6fc15466254eaf2ff22056dc49e70d97affaa0b9bc71c6911e95b138",
+  "notes": "Quand tu quittes l'onglet d'une plateforme (Ma liste, Dernière chance, autre plateforme), sa vidéo se met en pause et l'onglet devient muet : plus d'épisode suivant ni de bande-annonce qui joue en fond. Au retour, le son revient et l'épisode reprend. « Continuer la lecture » : saison et épisode lus dans le lecteur Prime Video, séries reconnues comme séries (Fallout), vraie image de la fiche au lieu du fond flou, et libellés sans « Badge Nouveau film … Il reste … »."
 }

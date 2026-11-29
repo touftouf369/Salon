@@ -203,7 +203,31 @@ function leaveDuringAd() {
   if (!getPrefs().miniAds) return;
   for (const k of Object.keys(adActive)) if (!floating[k] && userAway(k)) popOut(k);
 }
+// Onglet de plateforme quitté (Ma liste, autre plateforme…) : sa vidéo se met en pause et
+// l'onglet devient muet, pour que l'épisode suivant ou la bande-annonce de la fiche ne
+// joue pas en fond. Au retour : le son revient et le film/l'épisode en cours reprend.
+// (Pendant une pub, c'est le mini-lecteur qui prend le relais, comme avant.)
+const hiddenMuted = {}, resumeOnReturn = {};
+const PAUSE_ALL = `(() => { let long = false;
+  for (const v of document.querySelectorAll("video")) { if (!v.paused) { if (v.duration > 300) long = true; v.pause(); } }
+  return long; })()`;
+const RESUME = `(() => { const v = [...document.querySelectorAll("video")].filter((x) => x.duration > 300)
+  .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  if (v && v.paused) v.play().catch(() => {}); return !!v; })()`;
+function leavePlatform(prev, next) {
+  if (!SERVICES[prev] || prev === next || floating[prev] || prev in adActive) return;
+  const v = views[prev]; if (!v || v.webContents.isDestroyed()) return;
+  const wc = v.webContents;
+  wc.executeJavaScript(PAUSE_ALL).then((long) => { if (long) resumeOnReturn[prev] = true; }).catch(() => {});
+  if (!wc.isAudioMuted()) { wc.setAudioMuted(true); hiddenMuted[prev] = true; }
+}
+function backToPlatform(key) {
+  const v = views[key]; if (!v || v.webContents.isDestroyed()) return;
+  if (hiddenMuted[key]) { delete hiddenMuted[key]; if (typeof adMuted[key] !== "number") v.webContents.setAudioMuted(false); }
+  if (resumeOnReturn[key]) { delete resumeOnReturn[key]; v.webContents.executeJavaScript(RESUME).catch(() => {}); }
+}
 function showTab(key, url) {
+  leavePlatform(active, key);
   if (floating[key]) dock(key); // tu reviens sur l'onglet : la vidéo reprend sa place
   if (key === "accounts") { active = "accounts"; layout(); sendState(); setTimeout(leaveDuringAd, 0); return; }
   if (key === "leaving") { // « Dernière chance » : une page de Salon, dans son propre onglet
@@ -214,9 +238,10 @@ function showTab(key, url) {
   if (!TABS.includes(key)) return;
   if (key === "salon") sendToSalon("salon:section", "home");
   const view = makeView(key);
-  if (url) view.webContents.loadURL(url);
+  if (url) { delete resumeOnReturn[key]; view.webContents.loadURL(url); }
   else if (key !== "salon" && !view.webContents.getURL()) view.webContents.loadURL(SERVICES[key].home);
   active = key;
+  if (SERVICES[key]) backToPlatform(key);
   layout();
   view.webContents.focus();
   sendState();
@@ -513,7 +538,7 @@ const AD_CHECK = `(() => {
 })()`;
 const adMuted = {}; // clé → true quand Salon a coupé le son
 const AD_KEYS = new Set(["disney", "prime"]);
-function unmuteAd(key) { const v = views[key]; if (v && !v.webContents.isDestroyed()) v.webContents.setAudioMuted(false); delete adMuted[key]; sendState(); }
+function unmuteAd(key) { const v = views[key]; if (v && !v.webContents.isDestroyed() && !hiddenMuted[key]) v.webContents.setAudioMuted(false); delete adMuted[key]; sendState(); }
 const adMutedNow = () => Object.keys(adMuted).filter((k) => typeof adMuted[k] === "number");
 // Clic sur « son coupé » : Salon s'est trompé, on rend le son et on ne recoupe pas tant que ce signal reste affiché
 ipcMain.on("ads:unmute", () => { for (const k of adMutedNow()) { diag.note(`${k} : son rendu par toi (fausse alerte pub)`); unmuteAd(k); adMuted[k] = "ignoré"; } sendState(); });
@@ -604,11 +629,12 @@ function dock(key, { notify = false, focus = false, closed = false } = {}) {
   if (notifView && win) { try { win.contentView.removeChildView(notifView); win.contentView.addChildView(notifView); } catch {} } // menu des nouveautés toujours au-dessus
   layout(); sendState();
   diag.note(`${key} : retour dans Salon${notify ? " (fin de pub)" : ""}`);
+  if (!focus && key !== active) leavePlatform(key, active); // onglet pas affiché : en pause, muet, jusqu'à ton retour
   if (focus) { showTab(key); win.show(); win.focus(); }
   if (notify) {
     const title = v && !v.webContents.isDestroyed() ? playback.cleanShowTitle(v.webContents.getTitle()) : "";
     if (Notification.isSupported()) {
-      const n = new Notification({ title: `${SERVICES[key].name} : la pub est finie`, body: title && !/^(disney\+|prime video)$/i.test(title) ? `${title} reprend.` : "Ton programme reprend.", icon: path.join(__dirname, "icone.ico"), silent: false });
+      const n = new Notification({ title: `${SERVICES[key].name} : la pub est finie`, body: title && !/^(disney\+|prime video)$/i.test(title) ? `${title} t’attend : clique pour reprendre.` : "Ton programme t’attend : clique pour reprendre.", icon: path.join(__dirname, "icone.ico"), silent: false });
       n.on("click", () => { showTab(key); win.show(); win.focus(); });
       n.show();
     }
@@ -1303,10 +1329,29 @@ function watchPlayback(key, wc) {
     const sig = `${info.title}|${info.season}|${info.episode}`;
     if (last && last.sig === sig && Math.abs(last.pos - info.pos) < 5) return; // rien de neuf (pause)
     last = { sig, pos: info.pos };
+    if (!info.art) info.art = await titleArt(key, info.url);
     sendToSalon("salon:playing", info);
   };
   const timer = setInterval(check, 10000);
   wc.on("did-start-navigation", (_e, _url, inPage, isMain) => { if (isMain && !inPage) check(); }); // position finale avant de quitter
+}
+// Pas d'image fournie par le lecteur : celle de la fiche du titre sur la plateforme (og:image),
+// lue avec ta session (une fois par titre). Jamais de fond flou à la place.
+const artCache = new Map();
+function titleArt(key, url) {
+  const page = url && playback.artPage(key, url);
+  if (!page || !SERVICES[key]) return Promise.resolve(null);
+  try { if (!SERVICES[key].hosts.test(new URL(page).hostname)) return Promise.resolve(null); } catch { return Promise.resolve(null); }
+  if (artCache.has(page)) return artCache.get(page);
+  const p = (async () => {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      const r = await prepareSession(key).fetch(page, { signal: ctl.signal }); clearTimeout(t);
+      return r.ok ? playback.ogImage(await r.text()) : null;
+    } catch { return null; }
+  })();
+  artCache.set(page, p);
+  return p;
 }
 function sendToSalon(channel, data) {
   const v = views.salon;
@@ -1355,6 +1400,7 @@ ipcMain.handle("salon:import", () => {
       else if (!r.items.length) notes.push({ key: k, name: SERVICES[k].name, reason: "rangée « Reprendre » introuvable" });
       else items.push(...playback.interpretRow(k, r));
     });
+    await Promise.all(items.filter((x) => !x.art).map(async (x) => { x.art = await titleArt(x.platform, x.url); }));
     return { ok: true, items, notes, at: Date.now() };
   })().finally(() => { importing = null; });
   return importing;

@@ -936,7 +936,8 @@ function renderFilters(all){
 function resumeView(it){
   const isSerie=it.kind==="serie", r=it.resume;
   const rDone=r&&r.progress!=null&&r.progress>0.92;
-  if(r&&!rDone&&(r.season||!isSerie)) return {s:r.season,n:r.episode,title:r.episodeTitle,progress:r.progress,url:r.url,current:true};
+  // Série dont la plateforme n'a pas encore donné l'épisode : on reprend là où tu étais (pas « S1 É1 » inventé)
+  if(r&&!rDone&&(r.season||!isSerie||(!it.lastEp&&!Object.keys(it.watched||{}).length))) return {s:r.season,n:r.episode,title:r.episodeTitle,progress:r.progress,url:r.url,current:true};
   const nx=isSerie?nextEp(it):null;
   if(nx){ const se=seasonsOf(it).find(x=>x.number==nx.s), ep=se&&se.episodes.find(x=>x.n==nx.n); return {s:nx.s,n:nx.n,title:ep&&ep.title,progress:progressOf(it),url:null,current:false}; }
   if(r) return {s:r.season,n:r.episode,title:r.episodeTitle,progress:r.progress,url:r.url,current:true};
@@ -977,7 +978,7 @@ function findItem(title){ const n=normT(title); return n?items.find(i=>normT(i.t
 function applyPlatform(info){
   if(!info||!info.title) return;
   let it=findItem(info.title), created=false;
-  if(!it){ it={id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:info.title,kind:info.season?"serie":"film",platform:info.platform,auto:true,seen:false,createdAt:Date.now(),watched:{},prefs:null,info:null,links:{}}; created=true; }
+  if(!it){ it={id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:info.title,kind:info.season?"serie":(info.dur&&info.dur<4500?"serie":"film"),kindGuess:!info.season,kindHint:info.season?null:(info.dur?(info.dur<4500?"serie":"film"):null),platform:info.platform,auto:true,seen:false,createdAt:Date.now(),watched:{},prefs:null,info:null,links:{}}; created=true; }
   const prev=it.resume;
   if(info.imported&&prev&&!prev.imported&&prev.at>info.at-6*3600e3) return; // la lecture suivie dans Salon est plus récente
   const sameEp=prev&&prev.season===info.season&&prev.episode===info.episode;
@@ -988,7 +989,7 @@ function applyPlatform(info){
   if(!info.imported) upd.resumeHidden=false;
   if(!upd.platform||upd.platform==="autre"||it.auto) upd.platform=info.platform;
   if(info.season&&info.episode){
-    upd.kind="serie";
+    upd.kind="serie"; upd.kindGuess=false;
     if(progress!=null&&progress>0.92){ upd.watched={...(upd.watched||{}),[epKey(info.season,info.episode)]:true}; upd.lastEp={s:info.season,n:info.episode,at:resume.at}; }
   } else if(!info.imported){
     upd.startedAt=resume.at;
@@ -1003,12 +1004,16 @@ let enrichQ=Promise.resolve();
 function enrich(id){
   if(!DESKTOP) return;
   enrichQ=enrichQ.then(async()=>{
-    const it=get(id); if(!it||it.catalog) return;
+    const it=get(id); if(!it||(it.catalog&&!it.kindGuess)) return;
     const r=await window.salonDesktop.search(it.title).catch(()=>null);
-    const hit=r&&r.ok&&(r.results.find(x=>x.kind===it.kind&&normT(x.title)===normT(it.title))||r.results.find(x=>normT(x.title)===normT(it.title)));
-    const cur=get(id); if(!hit||!cur) return;
-    upsert({...cur,catalog:hit.catalog,poster:cur.poster||hit.poster,summary:cur.summary||hit.summary,year:cur.year||hit.year,kind:cur.kind||hit.kind});
-    if(hit.kind==="serie"&&cur.kind==="serie"){ // saisons et épisodes pour « épisode suivant »
+    const same=r&&r.ok?r.results.filter(x=>normT(x.title)===normT(it.title)):[];
+    // Type deviné (rien ne disait « saison/épisode ») : le catalogue tranche (Fallout = série)
+    const hit=it.kindGuess&&it.kindHint!=null?(same.find(x=>x.kind===it.kindHint)||same[0]):it.kindGuess?same[0]:(same.find(x=>x.kind===it.kind)||same[0]);
+    const cur=get(id); if(!cur) return;
+    if(!hit){ if(cur.kindGuess) upsert({...cur,kindGuess:false}); return; }
+    const kind=cur.kindGuess?hit.kind:(cur.kind||hit.kind);
+    upsert({...cur,kindGuess:false,catalog:hit.catalog,poster:cur.poster||hit.poster,summary:cur.summary||hit.summary,year:cur.year||hit.year,kind});
+    if(hit.kind==="serie"&&kind==="serie"){ // saisons et épisodes pour « épisode suivant »
       const d=await window.salonDesktop.details({title:cur.title,kind:"serie",year:hit.year,summary:hit.summary,catalog:hit.catalog}).catch(()=>null);
       const c2=get(id); if(d&&d.ok&&c2&&!c2.info) upsert({...c2,info:{...d.info,fetchedAt:Date.now()}});
     }
@@ -2143,6 +2148,8 @@ try{ const s=JSON.parse(localStorage.getItem(LS_SUBS)||"null"); if(s) subs={...s
 let saveSubs=()=>{ try{localStorage.setItem(LS_SUBS,JSON.stringify(subs));}catch(e){} };
 const localStore={save(){lsSave()},remove(){lsSave()}};
 items=lsLoad(); store=localStore; render();
+// Titres repris d'une plateforme et classés « Film » sans indice : le catalogue revérifie (une fois)
+if(DESKTOP) items.filter(i=>i.auto&&i.kind==="film"&&!i.kindChecked&&!i.seen).forEach(i=>{ upsert({...i,kindGuess:true,kindChecked:true}); enrich(i.id); });
 (async()=>{
   try{
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);

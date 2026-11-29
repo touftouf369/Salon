@@ -10,13 +10,16 @@ const PLAYING = `(() => {
   if (!v || v.duration < 300) return null; // pas de film/épisode (bande-annonce, pub, aperçu)
   const md = navigator.mediaSession && navigator.mediaSession.metadata;
   const art = md && md.artwork && md.artwork.length ? md.artwork.slice().sort((a, b) => (parseInt((b.sizes || "0x0").split("x")[0]) || 0) - (parseInt((a.sizes || "0x0").split("x")[0]) || 0))[0].src : null;
-  const near = [...document.querySelectorAll("h1, h2, h3, h4, [data-uia*=title], [class*=title], [class*=Title], [class*=subtitle], [class*=Subtitle]")]
-    .map((e) => (e.textContent || "").replace(/\\s+/g, " ").trim()).filter((t) => t && t.length < 140).slice(0, 12);
+  // D'abord les titres des lecteurs (Prime : titre + « S2 ép. 3 … », Netflix, Disney+), puis le reste
+  const PLAYER_SEL = ".atvwebplayersdk-title-text, .atvwebplayersdk-subtitle-text, [data-uia=video-title], [data-testid*=title-field], [class*=title-bug], [class*=TitleBug]";
+  const els = [...document.querySelectorAll(PLAYER_SEL), ...document.querySelectorAll("h1, h2, h3, h4, [data-uia*=title], [class*=title], [class*=Title], [class*=subtitle], [class*=Subtitle]")];
+  const near = [...new Set(els.map((e) => (e.textContent || "").replace(/\\s+/g, " ").trim()))].filter((t) => t && t.length < 140).slice(0, 16);
+  const og = document.querySelector("meta[property='og:image'], meta[name='twitter:image']");
   return {
     url: location.href,
     docTitle: document.title,
     meta: md ? { title: md.title || "", artist: md.artist || "", album: md.album || "" } : null,
-    art,
+    art: art || (og && og.content) || null,
     near,
     pos: Math.round(v.currentTime),
     dur: Math.round(v.duration),
@@ -85,6 +88,13 @@ function cleanShowTitle(t) {
   return String(t || "").replace(SUFFIX, "").replace(PREFIX, "").replace(/^(Regarder|Watch)\s+/i, "").replace(/\s*[|\-–]\s*(Saison|Season)\s*\d+.*$/i, "").trim();
 }
 
+// Libellés des tuiles : « Badge Nouveau film Le Rêve Américain Il reste 1 h 20 min » → « Le Rêve Américain »
+function cleanBadges(t) {
+  return String(t || "")
+    .replace(/^\s*(?:badge\s+)?(?:(?:(?:nouveau|nouvel|nouvelle|nouveaux|nouvelles|new)\s+(?:films?|séries?|épisodes?|saisons?)|nouveaut[ée]s?|exclusivit[ée]|inédit|top\s*10)\s+)+/i, "")
+    .replace(/\s+(?:il\s+reste|plus\s+que|reste|remaining|\d+\s*(?:h|min)\s+restantes?).*$/i, "")
+    .trim();
+}
 // Ce qui joue → { title, season, episode, episodeTitle, url, art, pos, dur }
 function interpretPlaying(key, p) {
   if (!p) return null;
@@ -114,9 +124,24 @@ function interpretRow(key, row) {
   const seen = new Set();
   return row.items.map((it) => {
     const ep = parseEpisode(it.label) || parseEpisode(it.text);
-    const title = cleanShowTitle(String(it.label).replace(/\s*[,·\-–:]\s*(S(?:aison|eason)?\s*\d+.*|[ÉE]p(?:isode)?\.?\s*\d+.*)$/i, "").replace(/\s*\d+\s*%\s*$/, ""));
+    const title = cleanShowTitle(cleanBadges(String(it.label)).replace(/\s*[,·\-–:]\s*(S(?:aison|eason)?\s*\d+.*|[ÉE]p(?:isode)?\.?\s*\d+.*)$/i, "").replace(/\s*\d+\s*%\s*$/, ""));
     return { platform: key, title, season: ep ? ep.s : null, episode: ep ? ep.n : null, url: safeHttps(resumeUrl(key, it.href)), art: safeHttps(it.img), progress: it.progress, at: Date.now(), imported: true };
   }).filter((x) => x.title && x.title.length >= 2 && x.url && !seen.has(x.title.toLowerCase()) && seen.add(x.title.toLowerCase()));
+}
+
+// Image d'un titre : la page de sa fiche sur la plateforme (balise og:image)
+function artPage(key, url) {
+  try {
+    const u = new URL(url);
+    if (key === "netflix") { const m = u.pathname.match(/\/(?:watch|title)\/(\d+)/); return m ? "https://www.netflix.com/title/" + m[1] : null; }
+    return u.protocol === "https:" ? u.href : null;
+  } catch { return null; }
+}
+function ogImage(html) {
+  const h = String(html || "");
+  const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)/i)
+    || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+  return m ? safeHttps(m[1].replace(/&amp;/g, "&")) : null;
 }
 
 // Adresse pour reprendre la lecture directement (sans paramètres de suivi)
@@ -132,4 +157,4 @@ function resumeUrl(key, url) {
 }
 function safeHttps(u) { try { const x = new URL(String(u)); return x.protocol === "https:" ? x.href : null; } catch { return null; } }
 
-module.exports = { PLAYING, CONTINUE_ROW, HOME, parseEpisode, episodeTitle, cleanShowTitle, interpretPlaying, interpretRow, resumeUrl };
+module.exports = { PLAYING, CONTINUE_ROW, HOME, parseEpisode, episodeTitle, cleanShowTitle, interpretPlaying, interpretRow, resumeUrl, artPage, ogImage, cleanBadges };
