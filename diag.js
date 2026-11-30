@@ -29,6 +29,10 @@ function summarize(kind, data) {
     meta: data.meta ? { title: cleanText(data.meta.title, 120), artist: cleanText(data.meta.artist, 120), album: cleanText(data.meta.album, 120) } : null,
     near: (data.near || []).slice(0, 12).map((t) => cleanText(t, 100)), art: !!data.art, pos: data.pos, dur: data.dur,
   };
+  if (kind === "historique") return {
+    pages: (data.pages || []).slice(0, 16).map((p) => ({ plateforme: p.key, url: cleanUrl(p.url), titre: cleanText(p.h1 || "", 60), pageHistorique: !!p.page, rangees: (p.rangees || []).slice(0, 6).map((t) => cleanText(t, 60)), vignettes: p.vignettes || 0, liens: p.liens || 0, exemples: (p.exemples || []).slice(0, 12).map((t) => cleanText(t, 100)), rien: !!p.rien })),
+    titres: (data.titres || []).slice(0, 200).map((t) => cleanText(t, 80)),
+  };
   if (kind === "probe") return { result: data.redirect ? { redirect: cleanUrl(data.redirect) } : data };
   return null;
 }

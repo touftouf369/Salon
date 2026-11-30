@@ -1383,6 +1383,60 @@ function readContinueRow(key) {
     w.loadURL(playback.HOME[key]).catch(() => {});
   });
 }
+// Historique de visionnage : ce que tu as vu, même fini depuis longtemps (CANAL+), pour que la
+// cloche te prévienne des nouvelles saisons. Pages « Mes vidéos / Historique », lues avec ta session.
+function scanHistoryPage(key, url) {
+  return new Promise((resolve) => {
+    const w = new BrowserWindow({ show: false, width: 1400, height: 1000, webPreferences: { session: prepareSession(key), contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, "preload-platform.js") } });
+    w.webContents.setAudioMuted(true);
+    let done = false, last = -1, stable = 0, scrolls = 0;
+    const read = () => w.isDestroyed() ? null : w.webContents.executeJavaScript(playback.HISTORY_SCAN).catch(() => null);
+    const finish = (v) => { if (done) return; done = true; clearInterval(poll); clearTimeout(timer); if (!w.isDestroyed()) w.destroy(); resolve(v); };
+    const timer = setTimeout(async () => finish(await read()), 25000);
+    const poll = setInterval(async () => {
+      const r = await read(); if (!r) return;
+      const n = r.cards.length + r.nav.length;
+      // Faire défiler jusqu'en bas : les vignettes se chargent au fur et à mesure
+      if (scrolls < 40) { scrolls++; w.webContents.executeJavaScript(`window.scrollBy(0, 1400); ${playback.HISTORY_MORE}`).catch(() => {}); }
+      if (n === last) { if (++stable >= 3) finish(r); } else stable = 0;
+      last = n;
+    }, 900);
+    w.loadURL(url).catch(() => {});
+  });
+}
+const historyFile = () => path.join(app.getPath("userData"), "historique.json");
+let historyJob = null;
+function readHistory(fresh) {
+  if (historyJob) return historyJob;
+  historyJob = (async () => {
+    if (!fresh) { try { const c = JSON.parse(fs.readFileSync(historyFile(), "utf8")); if (Date.now() - c.at < 20 * 3600e3) return c; } catch {} }
+    const acc = accountsSnapshot(), items = [], pages = [];
+    // Les plateformes en parallèle ; leurs pages l'une après l'autre (pas de rafale chez elles)
+    await Promise.all(Object.keys(playback.HISTORY_START).filter((key) => acc[key] !== "disconnected").map(async (key) => {
+      const queue = [...playback.HISTORY_START[key]], seen = new Set();
+      while (queue.length && seen.size < 6) {
+        const url = queue.shift(); if (seen.has(url)) continue; seen.add(url);
+        const r = await scanHistoryPage(key, url);
+        if (!r) { pages.push({ key, url, rien: true }); continue; }
+        pages.push({ key, url: r.url, h1: r.h1, page: r.whole, rangees: r.sections, vignettes: r.cards.length, liens: r.nav.length + r.more.length, exemples: r.cards.slice(0, 12).map((c) => c.label) });
+        items.push(...playback.interpretRow(key, { items: r.cards }).map((x) => ({ ...x, history: true })));
+        if (r.full && r.cards.length) break; // la vraie page d'historique est lue : inutile d'aller plus loin
+        for (const u of [...r.more, ...r.nav]) if (!seen.has(u) && SERVICES[key].hosts.test(new URL(u).hostname)) queue.push(u);
+      }
+    }));
+    // Un titre vu sur plusieurs plateformes ou plusieurs fois : on garde le plus avancé
+    const later = (a, b) => (a.season || 0) > (b.season || 0) || ((a.season || 0) === (b.season || 0) && (a.episode || 0) > (b.episode || 0));
+    const uniq = new Map();
+    for (const x of items) { const k = x.title.toLowerCase(), o = uniq.get(k); if (!o || later(x, o)) uniq.set(k, x); }
+    const list = [...uniq.values()];
+    const res = { ok: true, at: Date.now(), items: list, pages };
+    diag.record("historique", "plateformes", { pages, titres: list.map((x) => `${x.platform} : ${x.title}${x.season ? ` S${x.season}${x.episode ? "E" + x.episode : ""}` : ""}`) });
+    try { fs.writeFileSync(historyFile(), JSON.stringify(res)); } catch {}
+    return res;
+  })().catch((e) => ({ ok: false, items: [], error: String(e && e.message || e) })).finally(() => { historyJob = null; });
+  return historyJob;
+}
+ipcMain.handle("salon:history", (_e, fresh) => readHistory(!!fresh));
 let importing = null;
 ipcMain.handle("salon:import", () => {
   if (importing) return importing;

@@ -66,3 +66,13 @@ test("libellés des tuiles sans badges ni temps restant", () => {
   assert.strictEqual(p.cleanBadges("Nouvelle Star"), "Nouvelle Star");
   assert.strictEqual(p.cleanBadges("New Girl"), "New Girl");
 });
+
+test("historique : titres et saisons des lignes Netflix / CANAL+", () => {
+  const r = p.interpretRow("netflix", { items: [
+    { href: "https://www.netflix.com/title/81", label: "Stick : Saison 1 : « Le grand retour »", text: "" },
+    { href: "https://www.netflix.com/title/84", label: "The Office S2 E5", text: "" },
+    { href: "https://www.netflix.com/title/86", label: "Adolescence : Mini-série : Épisode 4", text: "" },
+    { href: "https://www.netflix.com/title/87", label: "Mission: Impossible", text: "" },
+  ] }).map((x) => [x.title, x.season, x.episode]);
+  assert.deepStrictEqual(r, [["Stick", 1, null], ["The Office", 2, 5], ["Adolescence", null, null], ["Mission: Impossible", null, null]]);
+});

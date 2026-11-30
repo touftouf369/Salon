@@ -1,6 +1,6 @@
 {
-  "version": "2.2.26",
+  "version": "2.2.27",
   "electron": "45.2.1+wvcus",
-  "sha256": "e3dbffac550f2c61f03071f412eeebec3d9575d0155f7f7576c16a49af86ac9e",
-  "notes": "Réglages : l'exemple de nom de profil est maintenant neutre (« Alex »). Aucun autre changement."
+  "sha256": "a08e43573ae3d4a4fa58b942398a81594fe5b4f1a18fe11cc372c42a6fe55db6",
+  "notes": "Nouvelles saisons des séries déjà vues : Salon lit ton historique Netflix (Activité de visionnage), Prime Video (Historique de visionnage) et CANAL+ (Mes vidéos), une fois par jour avec ta session, et la cloche te prévient de la saison suivante (ex. Stick). Rien n'est ajouté à Ma liste ni à Continuer la lecture. Mes abonnements → Séries suivies : la liste, avec une case pour arrêter d'en suivre une, et « Relire mon historique »."
 }

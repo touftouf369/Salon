@@ -60,6 +60,61 @@ const CONTINUE_ROW = `(() => {
   return { url: location.href, profileGate, items: out.slice(0, 20) };
 })()`;
 
+// Historique de visionnage (CANAL+) : pages « Mes vidéos / Historique / Reprendre ».
+// Exécuté sur chaque page : liens vers ces pages, « Voir tout » des rangées concernées,
+// et les vignettes (toutes, si la page elle-même est l'historique).
+const HISTORY_SCAN = `(() => {
+  const RE = /(historique|activit[ée] de visionnage|viewing activity|watch history|d[ée]j[àa] vu|vus? r[ée]cemment|r[ée]cemment (vu|regard)|mes vid[ée]os|reprendre|continuer (à|a) regarder|poursuivre)/i;
+  const txt = (e) => (e && (e.getAttribute("aria-label") || e.textContent) || "").replace(/\\s+/g, " ").trim();
+  const abs = (h) => { try { return new URL(h, location.href).href; } catch { return null; } };
+  const same = (u) => { try { return new URL(u).hostname === location.hostname; } catch { return false; } };
+  const nav = [...document.querySelectorAll("a[href]")].filter((a) => { const t = txt(a); return t.length < 40 && RE.test(t); }).map((a) => abs(a.getAttribute("href"))).filter(same);
+  const h1 = txt(document.querySelector("h1"));
+  const whole = RE.test(h1) || /historique|mes-videos|reprendre|history|viewingactivity/i.test(location.pathname);
+  const card = (a) => {
+    const img = a.querySelector("img");
+    const label = [a.getAttribute("aria-label"), a.getAttribute("title"), img && img.getAttribute("alt"), a.textContent]
+      .map((t) => (t || "").replace(/\\s+/g, " ").trim()).find((t) => t && t.length < 160);
+    if (!label) return null;
+    let src = img && (img.currentSrc || img.src);
+    const bar = a.querySelector("[role=progressbar], progress, [class*=progress] [style*=width], [class*=Progress] [style*=width]");
+    let progress = null;
+    if (bar) { const now = bar.getAttribute("aria-valuenow"), max = bar.getAttribute("aria-valuemax") || 100;
+      if (now != null) progress = Number(now) / Number(max);
+      else { const w = (bar.getAttribute("style") || "").match(/width:\\s*([\\d.]+)%/); if (w) progress = Number(w[1]) / 100; } }
+        // Texte autour du lien (« Saison 2, épisode 3 » écrit à côté de la vignette)
+    let box = a.parentElement, around = "";
+    for (let i = 0; box && i < 3; i++, box = box.parentElement) { const t = (box.textContent || "").replace(/\\s+/g, " ").trim(); if (t.length > 200 || new Set([...box.querySelectorAll("a[href]")].map((x) => x.getAttribute("href"))).size > 1) break; around = t; }
+    return { href: abs(a.getAttribute("href")), label, img: src || null, progress: isFinite(progress) ? progress : null, text: (around || a.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 200) };
+  };
+  const cardsIn = (root, any) => [...root.querySelectorAll("a[href]")].filter((a) => any ? !a.closest("header, nav, footer") && /\\/(title|detail|series|cinema|programme|watch|dp|gp\\/video)\\//i.test(a.getAttribute("href")) : a.querySelector("img, [style*=background]")).map(card).filter(Boolean);
+  const more = [], cards = [], sections = [];
+  const full = /historique|viewingactivity|watch-history|history/i.test(location.pathname) || /historique|activit[ée]|history/i.test(h1);
+  if (whole) cards.push(...cardsIn(document.querySelector("main") || document.body, true));
+  {
+    const heads = [...document.querySelectorAll("h1, h2, h3, h4, [role=heading]")].filter((h) => { const t = txt(h); return t.length < 80 && RE.test(t); });
+    for (const h of heads) {
+      let row = h.parentElement, hops = 0;
+      while (row && hops < 6 && !row.querySelector("a[href] img")) { row = row.parentElement; hops++; }
+      if (!row) continue;
+      sections.push(txt(h));
+      const all = [...row.querySelectorAll("a[href]")];
+      for (const a of all) if (/voir tout|tout voir|afficher tout|voir plus/i.test(txt(a)) || (a.contains(h) || h.contains(a))) { const u = abs(a.getAttribute("href")); if (same(u)) more.push(u); }
+      if (!whole) cards.push(...cardsIn(row));
+    }
+  }
+  return { url: location.href, h1, whole, full, nav: [...new Set(nav)].slice(0, 8), more: [...new Set(more)].slice(0, 8), sections, cards: cards.slice(0, 1500) };
+})()`;
+const HISTORY_START = {
+  netflix: ["https://www.netflix.com/viewingactivity"],                 // « Activité de visionnage » : tout, épisode par épisode
+  prime: ["https://www.primevideo.com/settings/watch-history"],         // « Historique de visionnage »
+  canal: ["https://www.canalplus.com/mes-videos/", "https://www.canalplus.com/"],
+  // Disney+ n'a pas de page d'historique : sa rangée « Continuer à regarder » suffit (lue à part)
+};
+// Sur une page d'historique : bouton « Afficher plus » (Netflix) à cliquer pour tout charger
+const HISTORY_MORE = `(() => { const b = [...document.querySelectorAll("button, a[role=button]")].find((x) => /^(afficher plus|voir plus|show more|charger plus|plus de r[ée]sultats)$/i.test((x.textContent || "").trim()) && x.offsetParent);
+  if (b) { b.click(); return true; } return false; })()`;
+
 const HOME = {
   netflix: "https://www.netflix.com/browse",
   disney: "https://www.disneyplus.com/fr-fr/home",
@@ -118,14 +173,17 @@ function interpretPlaying(key, p) {
   };
 }
 
+// « Saison 2 » seule, sans numéro d'épisode
+function parseSeason(text) { const m = String(text || "").match(/\b(?:Saison|Season|S)\s*\.?\s*(\d{1,2})\b/i); return m ? Number(m[1]) : null; }
 // Rangée « Reprendre » → [{ title, season, episode, url, art, progress }]
 function interpretRow(key, row) {
   if (!row || !Array.isArray(row.items)) return [];
   const seen = new Set();
   return row.items.map((it) => {
     const ep = parseEpisode(it.label) || parseEpisode(it.text);
-    const title = cleanShowTitle(cleanBadges(String(it.label)).replace(/\s*[,·\-–:]\s*(S(?:aison|eason)?\s*\d+.*|[ÉE]p(?:isode)?\.?\s*\d+.*)$/i, "").replace(/\s*\d+\s*%\s*$/, ""));
-    return { platform: key, title, season: ep ? ep.s : null, episode: ep ? ep.n : null, url: safeHttps(resumeUrl(key, it.href)), art: safeHttps(it.img), progress: it.progress, at: Date.now(), imported: true };
+    const season = ep ? ep.s : parseSeason(it.label);
+    const title = cleanShowTitle(cleanBadges(String(it.label)).replace(/\s*:\s*(Saison|Season|Partie|Part|Mini-s[ée]rie|S[ée]rie limit[ée]e|Limited Series|Volume|Chapitre|Chapter)\b.*$/i, "").replace(/(?:\s*[,·\-–:]\s*|\s+)(S(?:aison|eason)?\s*\.?\s*\d+\b.*|[ÉE]p(?:isode)?\.?\s*\d+.*)$/i, "").replace(/\s*\d+\s*%\s*$/, ""));
+    return { platform: key, title, season, episode: ep ? ep.n : null, url: safeHttps(resumeUrl(key, it.href)), art: safeHttps(it.img), progress: it.progress, at: Date.now(), imported: true };
   }).filter((x) => x.title && x.title.length >= 2 && x.url && !seen.has(x.title.toLowerCase()) && seen.add(x.title.toLowerCase()));
 }
 
@@ -157,4 +215,4 @@ function resumeUrl(key, url) {
 }
 function safeHttps(u) { try { const x = new URL(String(u)); return x.protocol === "https:" ? x.href : null; } catch { return null; } }
 
-module.exports = { PLAYING, CONTINUE_ROW, HOME, parseEpisode, episodeTitle, cleanShowTitle, interpretPlaying, interpretRow, resumeUrl, artPage, ogImage, cleanBadges };
+module.exports = { PLAYING, CONTINUE_ROW, HISTORY_SCAN, HISTORY_START, HISTORY_MORE, HOME, parseSeason, parseEpisode, episodeTitle, cleanShowTitle, interpretPlaying, interpretRow, resumeUrl, artPage, ogImage, cleanBadges };

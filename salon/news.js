@@ -26,15 +26,30 @@
       // Première vérification : seulement une saison sortie après la dernière que tu as finie.
       const watched = Object.keys(item.watched || {}).map((k) => k.split("-").map(Number)).filter((x) => x.length === 2 && x.every(isFinite));
       if (item.lastEp) watched.push([item.lastEp.s, item.lastEp.n]);
-      if (!watched.length) return { update, note: null };
-      const maxS = Math.max(...watched.map((x) => x[0]));
-      const seasonEps = aired.filter((e) => e.s === maxS);
-      const seen = new Set(watched.map((x) => x.join("-")));
-      const finished = seasonEps.length > 0 && seasonEps.every((e) => seen.has(`${e.s}-${e.n}`)) || (item.lastEp && item.lastEp.s === maxS && seasonEps.length && item.lastEp.n >= Math.max(...seasonEps.map((e) => e.n)));
-      fresh = finished ? aired.filter((e) => e.s > maxS) : [];
-      newSeason = fresh.length > 0;
-      if (!fresh.length) return { update, note: null };
-      fresh = fresh.filter((e) => e.s === fresh[0].s); // la saison suivante seulement
+      if (!watched.length) {
+        // Série de ton historique sans épisode connu : une saison (2 ou plus) sortie depuis moins
+        // de 4 mois est sans doute nouvelle pour toi (ex. Stick, saison 1 vue sur CANAL+).
+        if (!item.history) return { update, note: null };
+        if (item.histSeason) { // saison vue connue : la suivante, si elle est sortie
+          fresh = aired.filter((e) => e.s > item.histSeason);
+          if (!fresh.length) return { update, note: null };
+          fresh = fresh.filter((e) => e.s === fresh[0].s); newSeason = true;
+        } else {
+        const lastS = Math.max(...aired.map((e) => e.s));
+        fresh = aired.filter((e) => e.s === lastS);
+        if (!(lastS > 1) || now - t(fresh[0]) > 120 * 864e5) return { update, note: null };
+        newSeason = true;
+        }
+      } else {
+        const maxS = Math.max(...watched.map((x) => x[0]));
+        const seasonEps = aired.filter((e) => e.s === maxS);
+        const seen = new Set(watched.map((x) => x.join("-")));
+        const finished = seasonEps.length > 0 && seasonEps.every((e) => seen.has(`${e.s}-${e.n}`)) || (item.lastEp && item.lastEp.s === maxS && seasonEps.length && item.lastEp.n >= Math.max(...seasonEps.map((e) => e.n)));
+        fresh = finished ? aired.filter((e) => e.s > maxS) : [];
+        newSeason = fresh.length > 0;
+        if (!fresh.length) return { update, note: null };
+        fresh = fresh.filter((e) => e.s === fresh[0].s); // la saison suivante seulement
+      }
     } else {
       fresh = aired.filter((e) => t(e) > item.epBaseline);
       if (!fresh.length) return { update, note: null };

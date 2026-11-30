@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("salonDesktop", {
   prewarm: () => ipcRenderer.send("salon:prewarm"),
   open: (url) => ipcRenderer.send("salon:open", String(url)),
   importContinue: () => ipcRenderer.invoke("salon:import"),
+  history: (fresh) => ipcRenderer.invoke("salon:history", !!fresh),
   tonight: () => ipcRenderer.invoke("salon:tonight"),
   brandIcons: () => ipcRenderer.invoke("brand:icons"),
   onIcons: (fn) => ipcRenderer.on("salon:icons", (_e, m) => fn(m)),

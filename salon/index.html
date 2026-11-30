@@ -536,6 +536,12 @@ ol.eps li button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
     </div>
     <p>Coche les services auxquels tu es abonné. La recherche indique alors ce qui est inclus pour toi et ce qui est en location ou en achat.</p>
     <div id="subsList"></div>
+    <div id="followBox" hidden>
+      <h2 style="margin-top:28px">Séries suivies</h2>
+      <p>Les séries que tu as regardées (ta liste, ce que tu regardes, l’historique de Netflix, Prime Video et CANAL+). La cloche te prévient de leurs nouveaux épisodes et nouvelles saisons.</p>
+      <div id="followList"></div>
+      <button class="linkbtn" id="historyBtn" type="button" style="margin-top:12px">Relire mon historique</button>
+    </div>
   </div>
 </div>
 
@@ -1010,7 +1016,7 @@ function enrich(id){
     // Type deviné (rien ne disait « saison/épisode ») : le catalogue tranche (Fallout = série)
     const hit=it.kindGuess&&it.kindHint!=null?(same.find(x=>x.kind===it.kindHint)||same[0]):it.kindGuess?same[0]:(same.find(x=>x.kind===it.kind)||same[0]);
     const cur=get(id); if(!cur) return;
-    if(!hit){ if(cur.kindGuess) upsert({...cur,kindGuess:false}); return; }
+    if(!hit){ if(cur.kindGuess&&r&&r.ok) upsert({...cur,kindGuess:false}); return; } // catalogue injoignable : on réessaiera
     const kind=cur.kindGuess?hit.kind:(cur.kind||hit.kind);
     upsert({...cur,kindGuess:false,catalog:hit.catalog,poster:cur.poster||hit.poster,summary:cur.summary||hit.summary,year:cur.year||hit.year,kind});
     if(hit.kind==="serie"&&kind==="serie"){ // saisons et épisodes pour « épisode suivant »
@@ -1027,7 +1033,7 @@ async function checkNews(manual){
   if(!DESKTOP||!window.salonDesktop.episodes||!window.SalonNews||newsRunning) return;
   newsRunning=true; const found=[];
   try{
-    const series=items.filter(i=>i.kind==="serie"&&(Object.keys(i.watched||{}).length||i.lastEp||i.resume||i.seen));
+    const series=items.filter(i=>i.kind==="serie"&&!i.unfollow&&(Object.keys(i.watched||{}).length||i.lastEp||i.resume||i.seen||i.history));
     for(const s0 of series){
       const it=get(s0.id); if(!it) continue;
       const r=await window.salonDesktop.episodes({title:it.title,original_title:it.original_title,kind:"serie",year:it.year,catalog:it.catalog},manual===true).catch(()=>null);
@@ -1123,6 +1129,40 @@ async function runImport(manual){
   }catch(e){ $("importStatus").textContent="Les plateformes n’ont pas répondu. Réessaie avec Actualiser."; }
   finally{ importRunning=false; $("importBtn").disabled=false; render(); }
 }
+/* ---------- Historique des plateformes (Netflix, Prime Video, CANAL+) : séries suivies par la cloche ---------- */
+// Ce que tu as vu, même fini depuis des mois : Salon retient le dernier épisode vu pour te
+// prévenir de la saison suivante. Rien n'apparaît dans « Ma liste » ni « Continuer la lecture ».
+const epAfter=(a,b)=>!b||a.s>b.s||(a.s===b.s&&a.n>b.n);
+function applyHistory(list){
+  let added=0;
+  for(const x of list||[]){
+    if(!x||!x.title) continue;
+    const ep=x.season&&x.episode?{s:x.season,n:x.episode,at:x.at||Date.now()}:null;
+    const hs=!ep&&x.season?x.season:null; // saison vue, épisode inconnu (« Stick : Saison 1 : … »)
+    const it=findItem(x.title);
+    if(it){
+      const upd={...it,history:true};
+      if(hs&&!it.lastEp&&hs>(it.histSeason||0)){ upd.histSeason=hs; if(upd.kind!=="serie"&&it.auto){ upd.kind="serie"; upd.kindGuess=false; } }
+      if(ep&&it.auto&&epAfter(ep,it.lastEp)) upd.lastEp=ep;
+      if(ep&&upd.kind!=="serie"&&it.auto){ upd.kind="serie"; upd.kindGuess=false; }
+      if(!it.history||upd.lastEp!==it.lastEp||upd.kind!==it.kind||upd.histSeason!==it.histSeason) upsert(upd);
+      continue;
+    }
+    const n={id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,kind:ep||hs?"serie":"film",kindGuess:!ep&&!hs,kindHint:null,histSeason:hs,
+      platform:x.platform,auto:true,history:true,resumeHidden:true,seen:false,createdAt:Date.now(),watched:{},lastEp:ep,prefs:null,info:null,links:{}};
+    const link=x.url&&cleanLink(x.url,x.platform); if(link) n.links[x.platform]=link;
+    upsert(n); enrich(n.id); added++;
+  }
+  return added;
+}
+async function runHistory(fresh){
+  if(!DESKTOP||!window.salonDesktop.history) return;
+  const r=await window.salonDesktop.history(fresh).catch(()=>null);
+  if(!r||!r.ok) return;
+  const added=applyHistory(r.items);
+  if(added) setTimeout(()=>checkNews(false),60e3); // les nouvelles séries suivies : vérifiées dans la foulée
+}
+if(DESKTOP) setTimeout(()=>runHistory(false),12000); // au démarrage (au plus une lecture par jour)
 $("allBtn").addEventListener("click",()=>{ const on=!$("resume").classList.contains("all"); $("resume").classList.toggle("all",on); $("allBtn").textContent=on?"Réduire":"Tous"; $("allBtn").setAttribute("aria-pressed",String(on)); });
 $("importBtn").addEventListener("click",()=>runImport(true));
 if(DESKTOP){
@@ -1211,7 +1251,20 @@ function renderSubs(){
     l.append(sp,c); box.append(l);
   }
 }
-$("openSettings").addEventListener("click",()=>{ renderSubs(); $("settings").classList.add("open"); $("closeSettings").focus(); });
+function renderFollow(){
+  const box=$("followList"); if(!box) return;
+  const list=items.filter(i=>i.kind==="serie"&&(Object.keys(i.watched||{}).length||i.lastEp||i.resume||i.seen||i.history)).sort((a,b)=>normT(a.title).localeCompare(normT(b.title)));
+  $("followBox").hidden=!DESKTOP||!list.length;
+  box.replaceChildren(...list.map(it=>{
+    const l=el("label","sw"); const sp=el("span"); const i=el("i"); i.style.background=svcOf(it).color;
+    sp.append(i,document.createTextNode(it.title+(it.lastEp?` · vu jusqu’à S${it.lastEp.s} É${it.lastEp.n}`:it.histSeason?` · saison ${it.histSeason} vue`:"")));
+    const c=document.createElement("input"); c.type="checkbox"; c.checked=!it.unfollow; c.setAttribute("aria-label",`Suivre ${it.title}`);
+    c.addEventListener("change",()=>upsert({...get(it.id),unfollow:!c.checked}));
+    l.append(sp,c); return l;
+  }));
+}
+$("historyBtn").addEventListener("click",async()=>{ const b=$("historyBtn"); b.disabled=true; b.textContent="Lecture de ton historique…"; await runHistory(true); b.disabled=false; b.textContent="Relire mon historique"; renderFollow(); });
+$("openSettings").addEventListener("click",()=>{ renderSubs(); renderFollow(); $("settings").classList.add("open"); $("closeSettings").focus(); });
 $("closeSettings").addEventListener("click",()=>{ $("settings").classList.remove("open"); $("openSettings").focus(); });
 $("settings").addEventListener("click",e=>{ if(e.target===$("settings")) $("closeSettings").click(); });
 
@@ -2150,6 +2203,7 @@ const localStore={save(){lsSave()},remove(){lsSave()}};
 items=lsLoad(); store=localStore; render();
 // Titres repris d'une plateforme et classés « Film » sans indice : le catalogue revérifie (une fois)
 if(DESKTOP) items.filter(i=>i.auto&&i.kind==="film"&&!i.kindChecked&&!i.seen).forEach(i=>{ upsert({...i,kindGuess:true,kindChecked:true}); enrich(i.id); });
+if(DESKTOP) items.filter(i=>i.kindGuess).forEach(i=>enrich(i.id)); // type (film ou série) encore à confirmer
 (async()=>{
   try{
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);

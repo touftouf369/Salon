@@ -86,3 +86,25 @@ test("calendrier : dates France prioritaires sur les dates d'origine", () => {
   // Sans données France : inchangé
   assert.deepEqual(mergeFr(list, null, now).map((e) => e.fr), [false, false]);
 });
+
+test("historique CANAL+ : série vue (Stick), saison 2 récente → signalée ; sinon rien", () => {
+  const stick = { episodes: [
+    ...[1, 2, 3].map((n) => ({ s: 1, n, airstamp: D("2025-06-0" + n) })),
+    ...[1, 2].map((n) => ({ s: 2, n, airstamp: D("2025-12-1" + n) })),
+  ] };
+  const r = computeNews({ id: "s", title: "Stick", history: true, watched: {} }, stick, NOW);
+  assert.strictEqual(r.note.kind, "season");
+  assert.match(r.note.message, /saison 2/);
+  // dernier épisode vu connu (S1 É3) : saison 2 signalée aussi
+  assert.strictEqual(computeNews({ id: "s", title: "Stick", history: true, lastEp: { s: 1, n: 3 } }, stick, NOW).note.kind, "season");
+  // pas dans l'historique, ou saison ancienne : rien
+  assert.strictEqual(computeNews({ id: "s", title: "Stick", watched: {} }, stick, NOW).note, null);
+  assert.strictEqual(computeNews({ id: "s", title: "Stick", history: true, watched: {} }, stick, NOW + 200 * 864e5).note, null);
+});
+
+test("historique Netflix : « saison 1 vue » → saison 2 signalée, même ancienne", () => {
+  const show = { episodes: [ep(1, 1, "2023-01-01"), ep(1, 2, "2023-01-08"), ep(2, 1, "2024-03-01"), ep(2, 2, "2024-03-08")] };
+  const r = computeNews({ id: "x", title: "X", history: true, histSeason: 1, watched: {} }, show, NOW);
+  assert.strictEqual(r.note.kind, "season"); assert.match(r.note.message, /saison 2/);
+  assert.strictEqual(computeNews({ id: "x", title: "X", history: true, histSeason: 2, watched: {} }, show, NOW).note, null);
+});
