@@ -1,6 +1,6 @@
 {
-  "version": "2.2.25",
+  "version": "2.2.26",
   "electron": "45.2.1+wvcus",
-  "sha256": "cc57842e6fc15466254eaf2ff22056dc49e70d97affaa0b9bc71c6911e95b138",
-  "notes": "Quand tu quittes l'onglet d'une plateforme (Ma liste, Dernière chance, autre plateforme), sa vidéo se met en pause et l'onglet devient muet : plus d'épisode suivant ni de bande-annonce qui joue en fond. Au retour, le son revient et l'épisode reprend. « Continuer la lecture » : saison et épisode lus dans le lecteur Prime Video, séries reconnues comme séries (Fallout), vraie image de la fiche au lieu du fond flou, et libellés sans « Badge Nouveau film … Il reste … »."
+  "sha256": "e3dbffac550f2c61f03071f412eeebec3d9575d0155f7f7576c16a49af86ac9e",
+  "notes": "Réglages : l'exemple de nom de profil est maintenant neutre (« Alex »). Aucun autre changement."
 }
