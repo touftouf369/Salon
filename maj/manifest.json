@@ -1,6 +1,6 @@
 {
-  "version": "2.2.27",
+  "version": "2.2.28",
   "electron": "45.2.1+wvcus",
-  "sha256": "a08e43573ae3d4a4fa58b942398a81594fe5b4f1a18fe11cc372c42a6fe55db6",
-  "notes": "Nouvelles saisons des séries déjà vues : Salon lit ton historique Netflix (Activité de visionnage), Prime Video (Historique de visionnage) et CANAL+ (Mes vidéos), une fois par jour avec ta session, et la cloche te prévient de la saison suivante (ex. Stick). Rien n'est ajouté à Ma liste ni à Continuer la lecture. Mes abonnements → Séries suivies : la liste, avec une case pour arrêter d'en suivre une, et « Relire mon historique »."
+  "sha256": "aa9ee0ee1b7abf0647c2c383b4395070a1e4af3e484a67e561d68b998662aa64",
+  "notes": "Dernière chance : les flèches font défiler les rangées sans qu'elles reviennent au début, et la page ne remonte plus toute seule (elle était reconstruite à chaque mise à jour de Salon en arrière-plan). Même correction pour les rangées de l'accueil."
 }

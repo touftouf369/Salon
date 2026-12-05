@@ -1173,7 +1173,17 @@ if(DESKTOP){
   if(Date.now()-lastImport>30*60e3) setTimeout(()=>runImport(false),4000);
 }
 
+const HOME_RAILS=["resume","cal","tonight","mylist","seen"];
 function render(){
+  // Les rangées de l'accueil gardent leur défilement quand Salon se met à jour en arrière-plan
+  const keepX=HOME_RAILS.map(id=>{ const t=$(id); return t?t.scrollLeft:0; });
+  try{ renderMain(); }
+  finally{
+    const back=()=>HOME_RAILS.forEach((id,i)=>{ const t=$(id); if(t&&keepX[i]&&Math.abs(t.scrollLeft-keepX[i])>1) t.scrollTo({left:keepX[i],behavior:"instant"}); });
+    back(); requestAnimationFrame(back);
+  }
+}
+function renderMain(){
   renderApps();
   const byNew=(a,b)=>rankOf(a)-rankOf(b);
   const byRecent=(a,b)=>recentOf(b)-recentOf(a);
@@ -1926,7 +1936,7 @@ function setSection(name){
   $("leavingView").hidden=!lv;
   for(const id of ["hero","rows"]) $(id).hidden=lv;
   document.querySelector("form.search").parentElement.hidden=lv;
-  if(lv){ $("results").hidden=true; window.scrollTo(0,0); loadLeaving(false); renderLeaving(); }
+  if(lv){ $("results").hidden=true; window.scrollTo(0,0); loadLeaving(false); lvSig=null; renderLeaving(); }
   else if(lastResults){ $("results").hidden=false; $("rows").hidden=true; }
 }
 async function loadLeaving(fresh){
@@ -2030,13 +2040,26 @@ function renderLeaving(){
       return `${all.length} titre${all.length>1?"s":""} quittent tes plateformes d’ici 30 jours. Source : JustWatch${found.length?` et les fiches de ${found.join(" et ")}`:""}${when?` (le ${when})`:""}.`+
         ((lvData&&lvData.pending||[]).length?` Lecture des fiches de ${lvData.pending.join(" et ")} en cours (quelques minutes)…`:"")+
         (empty.filter(n=>!(lvData&&lvData.pending||[]).includes(n)).length?` Aucun départ trouvé dans les fiches de ${empty.filter(n=>!(lvData.pending||[]).includes(n)).join(" et ")}.`:"")+(jwNone.length?` Rien d’annoncé pour ${jwNone.join(" et ")}.`:""); })();
-  const box=$("lvRows"); box.replaceChildren();
+  const box=$("lvRows");
+  // Rien de changé dans les rangées : on ne touche à rien (sinon chaque mise à jour de Salon en
+  // arrière-plan remettait les rangées au début pendant que tu les fais défiler).
+  const sig=JSON.stringify([all.length,rows.map(r=>[r.label,r.items])]);
+  if(sig===lvSig&&box.childElementCount) return;
+  lvSig=sig;
+  // Position gardée : défilement de chaque rangée et de la page
+  const keep={}; box.querySelectorAll(".lvrow").forEach(sec=>{ const t=sec.querySelector(".lvtrack"); if(t) keep[sec.dataset.label]=t.scrollLeft; });
+  const y=window.scrollY;
+  box.replaceChildren();
   if(!rows.length&&all.length) box.append(el("p","emptyrow","Aucun titre avec ces filtres."));
   for(const r of rows){
-    const sec=el("section","lvrow"); const h=el("h2",null,r.label); h.append(el("small",null,String(r.items.length)));
+    const sec=el("section","lvrow"); sec.dataset.label=r.label; const h=el("h2",null,r.label); h.append(el("small",null,String(r.items.length)));
     sec.append(h,lvRail(r.items)); box.append(sec);
   }
+  // Une fois les rangées mises en page : chaque rangée revient où elle était, la page aussi
+  const restore=()=>{ box.querySelectorAll(".lvrow").forEach(sec=>{ const x=keep[sec.dataset.label], t=sec.querySelector(".lvtrack"); if(x&&t) t.scrollTo({left:x,behavior:"instant"}); }); if(y) window.scrollTo({top:y,behavior:"instant"}); };
+  restore(); requestAnimationFrame(restore);
 }
+let lvSig=null;
 $("lvBack").addEventListener("click",()=>setSection("home"));
 if(DESKTOP&&window.salonDesktop.onLeavingMore) window.salonDesktop.onLeavingMore(r=>{ if(r&&Array.isArray(r.items)){ lvData=r; renderLeaving(); } });
 $("lvRefresh").hidden=!DESKTOP;
