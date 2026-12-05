@@ -1,6 +1,6 @@
 {
-  "version": "2.2.28",
+  "version": "2.2.29",
   "electron": "45.2.1+wvcus",
-  "sha256": "aa9ee0ee1b7abf0647c2c383b4395070a1e4af3e484a67e561d68b998662aa64",
-  "notes": "Dernière chance : les flèches font défiler les rangées sans qu'elles reviennent au début, et la page ne remonte plus toute seule (elle était reconstruite à chaque mise à jour de Salon en arrière-plan). Même correction pour les rangées de l'accueil."
+  "sha256": "3263613e0ff3450cba66e15f0afa08b279eb952faa3d2f3140b4ae8116040c84",
+  "notes": "Dernière chance : bouton « Tout voir » à côté de chaque genre, pour afficher tous ses titres d'un coup en grille ; « Réduire » revient à la rangée. Salon se souvient des genres ouverts."
 }

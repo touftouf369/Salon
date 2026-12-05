@@ -349,6 +349,14 @@ td.r{text-align:right}
 #leavingView .lvt .more b{font-size:clamp(.85rem,.95vw,1.1rem)}
 #leavingView .lvt .more span,#leavingView .lvt .more p{font-size:clamp(.68rem,.72vw,.85rem)}
 #leavingView .lvt .acts u{font-size:clamp(.68rem,.72vw,.85rem);padding:4px 9px}
+/* « Tout voir » à côté du genre : toute la rangée d'un coup, en grille */
+.lvall{all:unset;box-sizing:border-box;align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:#e6e6ea;padding:5px 12px 5px 13px;border-radius:999px;border:1px solid #ffffff33;cursor:pointer;transition:background .15s,border-color .15s}
+.lvall:hover,.lvall:focus-visible{background:#ffffff1a;border-color:#ffffff66}
+.lvall:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lvall svg{transition:transform .2s}
+.lvall[aria-expanded="true"] svg{transform:rotate(180deg)}
+#leavingView .lvtrack.all{flex-wrap:wrap;overflow:visible;row-gap:clamp(18px,1.6vw,30px)}
+@media (max-width:520px){#leavingView .lvtrack.all .lvt{flex-basis:calc((100% - var(--lvgap))/2)}}
 #leavingView .lvarr{top:clamp(16px,1.7vw,30px);bottom:clamp(16px,1.7vw,30px);width:var(--lvg)}
 @media (prefers-reduced-motion:reduce){.lvt{transition:none}.lvtrack{scroll-behavior:auto}}
 /* Version web : cloche et comptes (dans l'appli, ils sont dans la barre du haut) */
@@ -2053,13 +2061,26 @@ function renderLeaving(){
   if(!rows.length&&all.length) box.append(el("p","emptyrow","Aucun titre avec ces filtres."));
   for(const r of rows){
     const sec=el("section","lvrow"); sec.dataset.label=r.label; const h=el("h2",null,r.label); h.append(el("small",null,String(r.items.length)));
-    sec.append(h,lvRail(r.items)); box.append(sec);
+    const rail=lvRail(r.items), track=rail.querySelector(".lvtrack");
+    // « Tout voir » : tous les titres du genre d'un coup (grille) ; « Réduire » : retour à la rangée
+    const btn=el("button","lvall"); btn.type="button";
+    const setOpen=on=>{ track.classList.toggle("all",on); btn.setAttribute("aria-expanded",String(on));
+      btn.innerHTML=`${on?"Réduire":"Tout voir"}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+      btn.setAttribute("aria-label",`${on?"Réduire":"Afficher tous les titres de"} ${r.label}`); };
+    setOpen(lvOpen.has(r.label));
+    btn.addEventListener("click",()=>{ const on=!lvOpen.has(r.label); if(on) lvOpen.add(r.label); else lvOpen.delete(r.label);
+      try{ localStorage.setItem("salon-lv-open",JSON.stringify([...lvOpen])); }catch(e){}
+      track.scrollLeft=0; setOpen(on);
+      if(!on&&sec.getBoundingClientRect().top<0) sec.scrollIntoView({block:"start"}); });
+    if(r.items.length>1) h.append(btn);
+    sec.append(h,rail); box.append(sec);
   }
   // Une fois les rangées mises en page : chaque rangée revient où elle était, la page aussi
   const restore=()=>{ box.querySelectorAll(".lvrow").forEach(sec=>{ const x=keep[sec.dataset.label], t=sec.querySelector(".lvtrack"); if(x&&t) t.scrollTo({left:x,behavior:"instant"}); }); if(y) window.scrollTo({top:y,behavior:"instant"}); };
   restore(); requestAnimationFrame(restore);
 }
 let lvSig=null;
+const lvOpen=new Set((()=>{ try{ return JSON.parse(localStorage.getItem("salon-lv-open")||"[]"); }catch(e){ return []; } })());
 $("lvBack").addEventListener("click",()=>setSection("home"));
 if(DESKTOP&&window.salonDesktop.onLeavingMore) window.salonDesktop.onLeavingMore(r=>{ if(r&&Array.isArray(r.items)){ lvData=r; renderLeaving(); } });
 $("lvRefresh").hidden=!DESKTOP;
