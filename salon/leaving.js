@@ -110,6 +110,51 @@ function untilLabel(until, now, noDate) {
   return { text: "Jusqu’au " + new Date(until).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }), urgent: false };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { PACKAGES, BUCKETS, QUERY, vars, normalize, rowsFor, untilLabel, ROWS, primaryRow, mergeSeries };
+// « Prochaines sorties » : les grosses sorties à venir sur tes plateformes en France (JustWatch,
+// rubrique « bientôt disponible »), au-delà de ta liste. Une sortie compte si c'est une production
+// récente (année de l'an dernier ou plus) : pas les vieilles séries simplement ajoutées au catalogue.
+// Rangées par popularité (TMDB), une seule entrée par série (sa saison la plus récente).
+const UPCOMING_QUERY = `query SalonUpcoming($country: Country!, $language: Language!, $date: Date!, $packages: [String!], $after: String) {
+  newTitles(country: $country, date: $date, first: 100, after: $after, pageType: UPCOMING, filter: { packages: $packages }, priceDrops: false) {
+    pageInfo { endCursor hasNextPage }
+    edges { node { ... on MovieOrSeason { id objectType
+      content(country: $country, language: $language) { title originalReleaseYear shortDescription
+        backdrops(profile: S1440, format: JPG) { backdropUrl } scoring { tmdbPopularity }
+        upcomingReleases { releaseDate package { shortName } }
+        ... on SeasonContent { seasonNumber } }
+      ... on Season { show { id content(country: $country, language: $language) { title shortDescription
+        backdrops(profile: S1440, format: JPG) { backdropUrl } } } } } } }
+  }
+}`;
+const upVars = (key, after, now) => ({ country: "FR", language: "fr", date: isoDay(now || Date.now()), packages: [PACKAGES[key]], after: after || null });
+function normalizeUpcoming(edge, key) {
+  const n = edge && edge.node; if (!n || !n.content) return null;
+  const c = n.content, show = n.objectType === "SHOW_SEASON" && n.show && n.show.content;
+  const rel = (c.upcomingReleases || []).filter((u) => u && u.package && u.package.shortName === PACKAGES[key] && /^\d{4}-\d{2}-\d{2}/.test(u.releaseDate || "")).map((u) => u.releaseDate).sort()[0];
+  if (!rel) return null;
+  const [y, m, d] = rel.slice(0, 10).split("-").map(Number);
+  const bd = ((show && show.backdrops && show.backdrops.length ? show.backdrops : c.backdrops) || []).map((b) => img(b.backdropUrl)).filter(Boolean);
+  return {
+    id: `${key}:${str(show ? n.show.id : n.id, 40)}`, platform: key, kind: show ? "serie" : "film",
+    title: str(show ? show.title : c.title, 140), season: show ? c.seasonNumber || null : null,
+    year: c.originalReleaseYear || null, summary: str(c.shortDescription || (show && show.shortDescription), 500),
+    at: new Date(y, m - 1, d).getTime(), popularity: (c.scoring && c.scoring.tmdbPopularity) || 0, backdrop: bd[0] || null,
+  };
+}
+function pickBig(list, now, max) {
+  now = now || Date.now(); max = max || 12;
+  const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+  const minYear = d0.getFullYear() - 1, end = d0.getTime() + 60 * 864e5;
+  const best = new Map();
+  for (const t of list || []) {
+    if (!t || !t.year || t.year < minYear || t.at < d0.getTime() || t.at > end || !(t.popularity > 0)) continue;
+    const k = t.platform + "|" + t.kind + "|" + normTitle(t.title);
+    const o = best.get(k);
+    if (!o || (t.season || 0) > (o.season || 0) || ((t.season || 0) === (o.season || 0) && t.at < o.at)) best.set(k, { ...t, popularity: Math.max(t.popularity, o ? o.popularity : 0) });
+  }
+  return [...best.values()].sort((a, b) => b.popularity - a.popularity).slice(0, max).sort((a, b) => a.at - b.at);
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { PACKAGES, BUCKETS, QUERY, vars, normalize, rowsFor, untilLabel, ROWS, primaryRow, mergeSeries, UPCOMING_QUERY, upVars, normalizeUpcoming, pickBig };
 if (typeof window !== "undefined") window.SalonLeaving = { rowsFor, untilLabel, ROWS, primaryRow };
 })();

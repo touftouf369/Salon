@@ -1086,6 +1086,39 @@ async function leavingFromHome(key, progress) {
 let homeJob = null;
 function saveLeaving(res) { leavingMem = res; try { fs.writeFileSync(leavingFile(), JSON.stringify(res)); } catch {} }
 ipcMain.handle("salon:leaving", (_e, fresh) => leavingHandler(fresh));
+// Prochaines sorties : les grosses sorties à venir sur tes plateformes (JustWatch « bientôt disponible »),
+// gardées 12 h (%APPDATA%\Salon\sorties-a-venir.json)
+const bigFile = () => path.join(app.getPath("userData"), "sorties-a-venir.json");
+let bigMem = null, bigJob = null;
+async function upcomingFor(key) {
+  const out = []; let after = null;
+  for (let page = 0; page < 3; page++) {
+    const r = await net.fetch("https://apis.justwatch.com/graphql", { method: "POST", headers: { "content-type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query: leaving.UPCOMING_QUERY, variables: leaving.upVars(key, after, Date.now()) }) });
+    if (!r.ok) throw new Error(`JustWatch ${r.status}`);
+    const d = await r.json();
+    const nt = d && d.data && d.data.newTitles;
+    if (!nt) throw new Error((d && d.errors && d.errors[0] && d.errors[0].message) || "réponse inattendue");
+    for (const e of nt.edges || []) { const t = leaving.normalizeUpcoming(e, key); if (t) out.push(t); }
+    if (!nt.pageInfo || !nt.pageInfo.hasNextPage) break;
+    after = nt.pageInfo.endCursor;
+  }
+  return out;
+}
+ipcMain.handle("salon:big-releases", async (_e, fresh) => {
+  if (!bigMem) { try { bigMem = JSON.parse(fs.readFileSync(bigFile(), "utf8")); } catch { bigMem = null; } }
+  const keys = Object.keys(leaving.PACKAGES).filter(subscribed);
+  if (!fresh && bigMem && Date.now() - bigMem.at < 12 * 3600e3 && String(bigMem.keys) === String(keys)) return bigMem;
+  if (!bigJob) bigJob = Promise.all(keys.map((k) => upcomingFor(k).catch((e) => { diag.note(`sorties à venir ${k} : ${e.message || e}`); return []; })))
+    .then((parts) => {
+      const items = leaving.pickBig(parts.flat(), Date.now(), 15);
+      bigMem = { at: Date.now(), keys, items };
+      try { fs.writeFileSync(bigFile(), JSON.stringify(bigMem)); } catch {}
+      diag.note(`sorties à venir : ${parts.flat().length} annoncées, ${items.length} retenues`);
+      return bigMem;
+    }).finally(() => { bigJob = null; });
+  return bigJob;
+});
 function leavingHandler(fresh) {
   if (!leavingMem) { try { leavingMem = JSON.parse(fs.readFileSync(leavingFile(), "utf8")); } catch { leavingMem = null; } }
   if (!fresh && leavingMem && leavingMem.v === 4 && Date.now() - leavingMem.at < 6 * 3600e3) return { ...leavingMem, pending: homeJob ? leavingMem.pending || [] : [] };

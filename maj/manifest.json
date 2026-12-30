@@ -1,6 +1,6 @@
 {
-  "version": "2.2.30",
+  "version": "2.2.31",
   "electron": "45.2.1+wvcus",
-  "sha256": "62f48a48024ba75d23d3b614a3e130b318d8989d6ce521a9956219da04d64e94",
-  "notes": "Prochaines sorties : plus de faux « Nouvel épisode » pour les films de ta liste (le texte d'autres titres sur la page du film était pris pour une date)."
+  "sha256": "83af6fb8d5786afa05ef61accfb42dd20339c085a5a409a1e5f61cf6f45f9276",
+  "notes": "Prochaines sorties : les grosses sorties à venir sur tes plateformes (nouvelles saisons, séries et films), marquées « À la une »."
 }

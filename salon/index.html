@@ -224,8 +224,9 @@ td.r{text-align:right}
 .calep b{display:block;font-weight:600;font-size:.9rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calep span{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.78rem;line-height:1.35;min-width:0}
 .calep span i{width:7px;height:7px;border-radius:50%;flex:none}
-.calep em{font-style:normal;color:#ffd98a;font-weight:600}
+.calep em{font-style:normal;color:#ffd98a;font-weight:600;white-space:nowrap}
 .calep .src{flex:none;margin-left:auto;font-size:.68rem;letter-spacing:.02em;padding:1px 6px;border-radius:999px;border:1px solid #ffffff2a;color:var(--muted)}
+.calep .src.big{border-color:#ffd98a66;color:#ffd98a}
 .calep .src.fr{border-color:#3ddc8466;color:#8ef0b6}
 /* Mode canapé : focus bien visible de loin, curseur masqué quand on ne bouge pas la souris */
 .couch :focus-visible{outline:3px solid #fff;outline-offset:4px}
@@ -1822,6 +1823,9 @@ $("tVideo").addEventListener("error",()=>{
 // Version web (artefact) : pas d'accès à TVmaze ; les dates sont rangées par Claude dans
 // la base de l'artefact (document « _calendrier »), avec leur date de mise à jour.
 let calData={}, calRunning=false, calLoaded=false, calWebAt=null;
+// Grosses sorties à venir sur tes plateformes (hors de ta liste), d'après JustWatch : appli seulement
+let bigData=[];
+async function loadBig(fresh){ if(!DESKTOP||!window.salonDesktop.bigReleases) return; try{ const r=await window.salonDesktop.bigReleases(!!fresh); if(r&&Array.isArray(r.items)){ bigData=r.items; renderCalendar(); } }catch(e){} }
 try{ const c=JSON.parse(localStorage.getItem("salon-cal")||"null"); if(c&&Date.now()-c.at<12*3600e3) calData=c.data||{}; }catch(e){}
 const calSeries=()=>items.filter(i=>i.kind==="serie"&&!(i.seen&&i.info&&i.info.status==="Ended"));
 // Dates lues sur la plateforme : pour un film, seule la date de départ compte (Dernière chance). La page
@@ -1831,6 +1835,7 @@ const frOf=(it,d)=>{ const f=d&&d.fr; if(!f||!it||it.kind!=="film") return f; re
 async function loadCalendar(manual){
   if(!DESKTOP||!window.salonDesktop.episodes||!window.SalonNews||calRunning) return;
   calRunning=true; $("calRefresh").disabled=true;
+  loadBig(manual===true);
   if(manual) $("calNote").textContent="Vérification des dates de sortie…";
   try{
     const next={};
@@ -1880,6 +1885,19 @@ function shareUpcoming(){
   window.salonDesktop.setUpcoming(out.sort((a,b)=>a.at-b.at));
   if(notes.length) window.salonDesktop.notify(notes);
 }
+// Une grosse sortie à venir (hors de ta liste) : « À la une », ouvre la plateforme sur ce titre
+function bigEp(t,dayLabel){
+  const s=SVC[t.platform], b=el("button","calep"); b.type="button";
+  const th=el("div","th"); if(t.backdrop&&/^https:\/\//.test(t.backdrop)) th.style.backgroundImage=`url("${t.backdrop.replace(/"/g,"")}")`; else b.classList.add("noth");
+  const what=t.kind==="film"?"Nouveau film":t.season>1?`Saison ${t.season}`:"Nouvelle série";
+  const info=el("div"); info.style.minWidth="0";
+  const l2=el("span"); const dot=el("i"); dot.style.background=s.color; l2.append(dot,el("em",null,what)); l2.title=s.name;
+  const src=el("small","src big","À la une"); src.title="Grosse sortie à venir sur "+s.name+" en France (JustWatch), pas encore dans ta liste";
+  l2.append(src); info.append(el("b",null,t.title),l2); b.append(th,info);
+  b.setAttribute("aria-label",`${t.title}, ${what}, ${dayLabel}, sur ${s.name}, à la une`);
+  b.addEventListener("click",()=>openOutside(s.url(t.title)));
+  return b;
+}
 function renderCalendar(){
   if(!window.SalonNews) return;
   renderWebBell(); renderLeaving();
@@ -1887,6 +1905,13 @@ function renderCalendar(){
   for(const [id,d] of Object.entries(calData)){
     const it=get(id); if(!it||!d||!Array.isArray(d.list)) continue;
     for(const e of SalonNews.mergeFr(d.list,frOf(it,d),now)){ if(!e||typeof e.day!=="string"||e.day<yesterday) continue; if(!days.has(e.day)) days.set(e.day,[]); days.get(e.day).push({it,e,d,img:imgOf(it,true)||d.img}); }
+  }
+  // Grosses sorties à venir sur tes plateformes, pas déjà dans ta liste
+  for(const t of bigData){
+    if(!t||!subs[t.platform]||!SVC[t.platform]||typeof t.at!=="number"||findItem(t.title)) continue;
+    const day=SalonNews.dayKey(t.at); if(day<today) continue;
+    if(!days.has(day)) days.set(day,[]);
+    days.get(day).push({big:t,e:{at:t.at,day}});
   }
   const keys=[...days.keys()].sort();
   const known=DESKTOP?calLoaded:true;
@@ -1908,7 +1933,8 @@ function renderCalendar(){
     const h=el("h3",null,SalonNews.dayLabel(k,now));
     if(/^(Aujourd|Demain|Hier)/.test(h.textContent)){ const [y,m,d]=k.split("-").map(Number); h.append(el("small",null,new Date(y,m-1,d).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))); }
     box.append(h);
-    for(const {it,e,d,img} of days.get(k).sort((a,b)=>a.e.at-b.e.at)){
+    for(const {it,e,d,img,big} of days.get(k).sort((a,b)=>(a.big?1:0)-(b.big?1:0)||a.e.at-b.e.at)){
+      if(big){ box.append(bigEp(big,h.textContent)); continue; }
       const s=svcOf(it), b=el("button","calep"); b.type="button";
       const th=el("div","th"); if(img&&/^https:\/\//.test(img)) th.style.backgroundImage=`url("${img.replace(/"/g,"")}")`; else b.classList.add("noth");
       const sp=e.s>=1900?"":`S${e.s} `; // émissions quotidiennes : saisons numérotées par année
