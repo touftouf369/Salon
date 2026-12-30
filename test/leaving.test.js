@@ -45,3 +45,20 @@ test("dernière chance : un film vu plusieurs fois n'apparaît qu'une fois", () 
   assert.equal(items.filter((t) => t.platform === "prime").length, 1);
   assert.equal(items[0].seasons, undefined);
 });
+
+test("prochaines sorties : grosses sorties à venir (récentes, une par série, par popularité)", () => {
+  const { normalizeUpcoming, pickBig } = require("../salon/leaving");
+  const season = (id, n, year, date, pop) => ({ node: { id, objectType: "SHOW_SEASON", content: { title: "Saison " + n, seasonNumber: n, originalReleaseYear: year,
+    scoring: { tmdbPopularity: pop }, upcomingReleases: [{ releaseDate: date, package: { shortName: "nfx" } }] }, show: { id: "ts1", content: { title: "The Witcher", backdrops: [{ backdropUrl: "/backdrop/1/s1440/w.jpg" }] } } } });
+  const t = normalizeUpcoming(season("tss5", 5, 2026, "2026-12-01", 50), "netflix");
+  assert.equal(t.title, "The Witcher"); assert.equal(t.season, 5); assert.equal(t.kind, "serie");
+  assert.equal(t.backdrop, "https://images.justwatch.com/backdrop/1/s1440/w.jpg");
+  const old = normalizeUpcoming({ node: { id: "tss9", objectType: "SHOW_SEASON", content: { title: "Saison 9", seasonNumber: 9, originalReleaseYear: 1989, scoring: { tmdbPopularity: 70 },
+    upcomingReleases: [{ releaseDate: "2026-11-27", package: { shortName: "nfx" } }] }, show: { id: "ts2", content: { title: "Dynastie" } } } }, "netflix");
+  const film = (title, pop, date) => normalizeUpcoming({ node: { id: "tm" + title, objectType: "MOVIE", content: { title, originalReleaseYear: 2026, scoring: { tmdbPopularity: pop },
+    upcomingReleases: [{ releaseDate: date, package: { shortName: "nfx" } }] } } }, "netflix");
+  const list = [t, normalizeUpcoming(season("tss4", 4, 2026, "2026-11-28", 50), "netflix"), old, film("Petit", 1, "2026-11-29"), film("Gros", 40, "2026-12-10"), film("Loin", 99, "2027-06-01")];
+  const big = pickBig(list, now, 2);
+  assert.deepEqual(big.map((x) => [x.title, x.season]), [["The Witcher", 5], ["Gros", null]]);
+  assert.equal(normalizeUpcoming(season("x", 1, 2026, "2026-12-01", 5), "disney"), null); // autre plateforme
+});

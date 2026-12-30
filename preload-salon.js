@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld("salonDesktop", {
   pad: (btn) => ipcRenderer.send("salon:pad", String(btn)),
   onCouch: (fn) => ipcRenderer.on("salon:couch", (_e, on) => fn(!!on)),
   leaving: (fresh) => ipcRenderer.invoke("salon:leaving", !!fresh),
+  bigReleases: (fresh) => ipcRenderer.invoke("salon:big-releases", !!fresh),
   onLeavingMore: (fn) => ipcRenderer.on("salon:leaving-more", (_e, r) => fn(r)),
   onSection: (fn) => ipcRenderer.on("salon:section", (_e, name) => fn(String(name))),
   frDates: (item) => ipcRenderer.invoke("salon:frdates", JSON.parse(JSON.stringify(item || {}))),
