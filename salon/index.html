@@ -1824,6 +1824,10 @@ $("tVideo").addEventListener("error",()=>{
 let calData={}, calRunning=false, calLoaded=false, calWebAt=null;
 try{ const c=JSON.parse(localStorage.getItem("salon-cal")||"null"); if(c&&Date.now()-c.at<12*3600e3) calData=c.data||{}; }catch(e){}
 const calSeries=()=>items.filter(i=>i.kind==="serie"&&!(i.seen&&i.info&&i.info.status==="Ended"));
+// Dates lues sur la plateforme : pour un film, seule la date de départ compte (Dernière chance). La page
+// d'un film montre aussi d'autres titres (« Nouvel épisode le mardi ») : jamais d'épisode ni de saison
+// pour un film dans Prochaines sorties.
+const frOf=(it,d)=>{ const f=d&&d.fr; if(!f||!it||it.kind!=="film") return f; return {...f,dates:(f.dates||[]).filter(x=>x&&x.kind==="expiry")}; };
 async function loadCalendar(manual){
   if(!DESKTOP||!window.salonDesktop.episodes||!window.SalonNews||calRunning) return;
   calRunning=true; $("calRefresh").disabled=true;
@@ -1861,7 +1865,7 @@ function shareUpcoming(){
   let seen={}; try{ seen=JSON.parse(localStorage.getItem("salon-frseen")||"{}")||{}; }catch(e){}
   for(const [id,d] of Object.entries(calData)){
     const it=get(id); if(!it||!d||!d.fr) continue;
-    const list=SalonNews.mergeFr(d.list,d.fr,now).filter(e=>e.fr&&e.day>=today&&e.at<now+45*864e5);
+    const list=SalonNews.mergeFr(d.list,frOf(it,d),now).filter(e=>e.fr&&e.day>=today&&e.at<now+45*864e5);
     if(!list.length) continue;
     const e=list[0], plat=d.fr.platform||SVC[it.platform].name;
     const what=e.n==null?(e.label||"Nouvel épisode"):e.premiere?(e.s===1?"Nouvelle série":`Saison ${e.s}`):e.count>1?`Épisodes ${e.n} à ${e.last}${e.s<1900?` (saison ${e.s})`:""}`:`Épisode ${e.n}${e.s<1900?` (saison ${e.s})`:""}`;
@@ -1882,7 +1886,7 @@ function renderCalendar(){
   const days=new Map(), now=Date.now(), today=SalonNews.dayKey(now), yesterday=SalonNews.dayKey(now-864e5);
   for(const [id,d] of Object.entries(calData)){
     const it=get(id); if(!it||!d||!Array.isArray(d.list)) continue;
-    for(const e of SalonNews.mergeFr(d.list,d.fr,now)){ if(!e||typeof e.day!=="string"||e.day<yesterday) continue; if(!days.has(e.day)) days.set(e.day,[]); days.get(e.day).push({it,e,d,img:imgOf(it,true)||d.img}); }
+    for(const e of SalonNews.mergeFr(d.list,frOf(it,d),now)){ if(!e||typeof e.day!=="string"||e.day<yesterday) continue; if(!days.has(e.day)) days.set(e.day,[]); days.get(e.day).push({it,e,d,img:imgOf(it,true)||d.img}); }
   }
   const keys=[...days.keys()].sort();
   const known=DESKTOP?calLoaded:true;
@@ -2093,7 +2097,7 @@ function upcomingList(){
   const now=Date.now(), today=SalonNews.dayKey(now), out=[];
   for(const [id,d] of Object.entries(calData)){
     const it=get(id); if(!it||!d) continue;
-    for(const e of SalonNews.mergeFr(d.list,d.fr,now)) if(e.day>=today) out.push({it,e});
+    for(const e of SalonNews.mergeFr(d.list,frOf(it,d),now)) if(e.day>=today) out.push({it,e});
   }
   return out.sort((a,b)=>a.e.at-b.e.at);
 }

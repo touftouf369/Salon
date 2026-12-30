@@ -1,6 +1,6 @@
 {
-  "version": "2.2.29",
+  "version": "2.2.30",
   "electron": "45.2.1+wvcus",
-  "sha256": "3263613e0ff3450cba66e15f0afa08b279eb952faa3d2f3140b4ae8116040c84",
-  "notes": "Dernière chance : bouton « Tout voir » à côté de chaque genre, pour afficher tous ses titres d'un coup en grille ; « Réduire » revient à la rangée. Salon se souvient des genres ouverts."
+  "sha256": "62f48a48024ba75d23d3b614a3e130b318d8989d6ce521a9956219da04d64e94",
+  "notes": "Prochaines sorties : plus de faux « Nouvel épisode » pour les films de ta liste (le texte d'autres titres sur la page du film était pris pour une date)."
 }
